@@ -97,7 +97,8 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
   background:color-mix(in srgb,var(--net-d) 22%,transparent);color:var(--net-d);border:1px solid color-mix(in srgb,var(--net-d) 55%,transparent);vertical-align:3px}
 .netchip small{font-size:11px;font-weight:500;opacity:.85}
 .netchip .car{font-size:9px;opacity:.8;margin-left:1px}
-.netchip.loss{background:color-mix(in srgb,var(--danger) 18%,transparent);color:var(--danger);border-color:color-mix(in srgb,var(--danger) 55%,transparent)}
+/* warn: the profit is above zero, but most customers are dim or one is half dark: that pay will not last */
+.netchip.loss,.netchip.warn{background:color-mix(in srgb,var(--danger) 18%,transparent);color:var(--danger);border-color:color-mix(in srgb,var(--danger) 55%,transparent)}
 .netchip.flash{animation:chipFlash .35s ease-out}
 .netchip:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 @keyframes chipFlash{from{transform:scale(1.12)}}
@@ -174,12 +175,15 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 @keyframes tilePulse{50%{transform:scale(1.08);box-shadow:inset 0 0 0 3px var(--tc)}}
 body.pdragging,body.pdragging *{cursor:grabbing!important}
 .dock .tool.poor .n{color:var(--danger);opacity:1;font-weight:600}
-.legend .lg{display:flex;align-items:center;gap:4px}
+.legend{flex-wrap:wrap;row-gap:4px}
+.legend .lg{display:flex;align-items:center;gap:4px;white-space:nowrap}
 .legend .lg svg{width:13px;height:13px;color:inherit}
 .legend .lg b{font-weight:500;color:var(--ink)}
 .legend .lg.short b{color:var(--danger)}
 @keyframes shortPop{from{transform:scale(.3);opacity:0}}
-.legend .lg i{animation:shortPop .45s cubic-bezier(.2,.9,.3,1.6);font-style:normal;font-family:var(--font-body);font-size:10px;font-weight:600;color:var(--bg);background:var(--danger);border-radius:4px;padding:0 4px;margin-left:2px}
+/* a strong badge on one line; it pops only when its number changes */
+.legend .lg i{font-style:normal;font-family:var(--font-body);font-size:10.5px;font-weight:700;line-height:1.45;color:#fff;background:var(--danger);border-radius:4px;padding:0 5px;margin-left:2px;white-space:nowrap}
+.legend .lg i.pop{animation:shortPop .45s cubic-bezier(.2,.9,.3,1.6)}
 .lives.lost{animation:starPop .7s}
 @media (max-width:440px){
   .bar,.tray{gap:5px;padding-left:max(10px,env(safe-area-inset-left,0px));padding-right:max(10px,env(safe-area-inset-right,0px))}
@@ -273,7 +277,6 @@ body.in-menu .pcard{display:none}
 .tutorial .pcard{bottom:auto;top:calc(16px + env(safe-area-inset-top,0px))}
 @media (orientation:landscape) and (max-height:500px){.tutorial .pcard{left:max(12px,env(safe-area-inset-left,0px));transform:none;width:min(320px,50%);animation:none}}
 .toast .tclose{display:block;font-size:11px;opacity:.65;margin-top:2px;font-weight:500}
-.speed.halved{color:var(--net-a);white-space:nowrap;min-width:max-content}
 .toast:not([hidden]){animation:toastIn .3s cubic-bezier(.2,.9,.3,1.25)}
 .tool,.iconbtn{transition:transform .12s ease}
 .tool:active,.iconbtn:active{transform:scale(.95)}
@@ -375,7 +378,7 @@ button.pill:active{transform:scale(.95)}
 .helpcard{max-width:460px}
 .helpcard ul{font-size:13px;color:var(--muted)}
 /* notices: news and feedback at the top; they go away by themselves (see notice()) */
-.notices{position:absolute;left:50%;top:calc(96px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:6;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;width:max-content;max-width:min(560px,calc(100vw - 32px))}
+.notices{--top:96px;position:absolute;left:50%;top:calc(var(--top) + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:6;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;width:max-content;max-width:min(560px,calc(100vw - 32px))}
 .notice{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-left:3px solid var(--muted);padding:8px 14px;border-radius:8px;font-size:13px;font-weight:500;text-align:center;line-height:1.35;box-shadow:0 6px 20px rgba(0,0,0,.12);animation:toastIn .35s cubic-bezier(.2,.9,.3,1.25)}
 .notice.bill{border-left-color:var(--danger);font-family:var(--font-mono);font-weight:400}
 .notice.star{border-left-color:var(--net-a)}
@@ -839,6 +842,7 @@ const unlocked=i=>true;
 const starStr=n=>'★'.repeat(n)+'☆'.repeat(3-n);
 if(!unlocked(cityI)) cityI=0;
 let floats=[];
+let legendH=-1; // the legend's height: the notices move when it changes
 function floatText(x,y,text){if(!reduceMotion&&!previewing&&!botMode)floats.push({x,y,text,t:0,dur:1.5})}
 function checkRewards(){
   if(previewing) return;
@@ -913,7 +917,7 @@ function newGame(){
   // starting cash matches the old starting kit: cable, plus bridges and crossovers at their prices
   const startMoney=C.cable+C.bridges*ECON.bridge+C.cross*ECON.cross;
   st={short:[],growT:BAL.growStart,money:startMoney,start:startMoney,wkCash0:startMoney,newType:-1,weekIn:0,lives:3,ups:0,built:0,plantColor:0,twT:4,rescues:0,starsHit:0,allLit:false,t:0,week:1,weekT:0,score:0,colors:1,spawnT:10*C.spawnMul,bounds:null,cam:null,over:false,paused:true,mode:'draw',awaitBoost:false};
-  fitBounds();st.cam={...st.bounds};zoom.z=zoom.tz=1;
+  fitBounds();st.cam={...st.bounds};zoom.z=zoom.tz=1;camTurn=-1;
   genTerrain();buildContours();
   silent=true;
   let px=COLS/2+C.plant[0],py=ROWS/2+C.plant[1];
@@ -1258,7 +1262,7 @@ function updatePlantCard(){
   if($('pcWeek').innerHTML!==html)$('pcWeek').innerHTML=html;
   $('pcWeek').classList.toggle('loss',net<0);
   const mx=atMax(p),last=upsOf(p)+1>=ECON.upMax;
-  $('pcUp').textContent=mx?'Max \u00b7 build a new plant':`+2 pips \u00b7 ${fmt$(uc)} \u00b7 \u2212$${2*UPKEEP.pip}/wk`;
+  $('pcUp').textContent=mx?'Max \u00b7 build a new plant':`+2 pips \u00b7 ${fmt$(uc)} \u00b7 \u2212\u2060$${2*UPKEEP.pip}\u2060/\u2060wk`;
   $('pcUp').setAttribute('aria-label',mx?`This plant has all ${ECON.upMax} upgrades. Build a new plant for more pips.`:`Upgrade ${upsOf(p)+1} of ${ECON.upMax}: 2 more pips for ${fmt$(uc)}, upkeep $${2*UPKEEP.pip} more a week.`+(last?' This is the last upgrade.':` The next one costs ${fmt$(stepCost(upsOf(p)+1))}`));
   $('pcUp').disabled=mx||st.money<uc;
   $('pcSell').textContent=`Sell \u00b7 +$${sellValue(p)} \u00b7 saves $${cost}/wk`;
@@ -1285,6 +1289,7 @@ function resize(){
 // grows by 1 square every 2 weeks to the city's area cap; the long side keeps the cap's shape. Only the
 // direction follows the screen: the long side runs along the screen's long side. Bounds only ever grow.
 // After a turn of the screen, the town turns too, but only when everything built fits in the new direction.
+// Else the town keeps its direction and grows in it, and the camera turns 90° (camTurn), so the town still fills the screen.
 function townSize(week){const [S,L]=city().area,short=Math.min(S,9+Math.floor(week/2));return [short,Math.min(L,Math.round(short*L/S))]}
 const atCap=()=>{const b=st.bounds,[S,L]=city().area,w=b.x1-b.x0+1,h=b.y1-b.y0+1;return Math.min(w,h)>=S&&Math.max(w,h)>=L};
 function fitBounds(){
@@ -1292,23 +1297,29 @@ function fitBounds(){
   // during the tutorial the map fits between the top controls and the coach card
   const topI=tut?52:0, botI=tut?$('coach').offsetHeight+70:0;
   const ah=Math.max(120,H-topI-botI), a=W>0?W/ah:1.5;
-  const [short,long]=townSize(st.week),cols=a>=1?long:short,rows=a>=1?short:long;
-  const x0=Math.floor((COLS-cols)/2),y0=Math.floor((ROWS-rows)/2);
-  const nb={x0,y0,x1:x0+cols-1,y1:y0+rows-1},b=st.bounds;
+  const box=wide=>{const [short,long]=townSize(st.week),cols=wide?long:short,rows=wide?short:long;
+    const x0=Math.floor((COLS-cols)/2),y0=Math.floor((ROWS-rows)/2);return {x0,y0,x1:x0+cols-1,y1:y0+rows-1}};
+  let nb=box(a>=1);const b=st.bounds;
   if(!b){st.bounds=nb;return}
-  const u={x0:Math.min(b.x0,nb.x0),y0:Math.min(b.y0,nb.y0),x1:Math.max(b.x1,nb.x1),y1:Math.max(b.y1,nb.y1)};
-  // the union is larger than one town in one direction: the screen turned
-  const [S,L]=city().area,uw=u.x1-u.x0+1,uh=u.y1-u.y0+1;
-  if(Math.min(uw,uh)<=Math.max(S,short)&&Math.max(uw,uh)<=Math.max(L,long)){st.bounds=u;return}
-  const inNb=i=>{const x=cx(i),y=cy(i);return x>=nb.x0&&x<=nb.x1&&y>=nb.y0&&y<=nb.y1};
-  for(let i=0;i<N;i++)if((occ[i]||wires[i].length)&&!inNb(i))return;
-  st.bounds=nb;
+  const bWide=b.x1-b.x0>b.y1-b.y0;
+  if(bWide!==(a>=1)&&b.x1-b.x0!==b.y1-b.y0){
+    // the screen turned: the town turns when everything built fits in the new direction
+    const inNb=i=>{const x=cx(i),y=cy(i);return x>=nb.x0&&x<=nb.x1&&y>=nb.y0&&y<=nb.y1};
+    let fits=true;for(let i=0;i<N&&fits;i++)if((occ[i]||wires[i].length)&&!inNb(i))fits=false;
+    if(fits){st.bounds=nb;return}
+    // else the town keeps its direction (and grows in it); the camera turns instead
+    nb=box(bWide);
+  }
+  st.bounds={x0:Math.min(b.x0,nb.x0),y0:Math.min(b.y0,nb.y0),x1:Math.max(b.x1,nb.x1),y1:Math.max(b.y1,nb.y1)};
 }
+// the camera turn: 0 = looking north (the normal view), 1 = turned 90°, for a town whose long side runs across
+// the screen's short side. -1: take the target at once (a new or resumed run).
+let camTurn=-1;
 new ResizeObserver(resize).observe(stage);resize();
 function updateView(dt){
   const c=st.cam,b=st.bounds,k=1-Math.pow(0.02,dt);
   for(const key of ['x0','y0','x1','y1']) c[key]+=(b[key]-c[key])*k;
-  const m=0.8,bw=c.x1-c.x0+1+m*2,bh=c.y1-c.y0+1+m*2;
+  const m=0.8,cw=c.x1-c.x0+1+m*2,ch=c.y1-c.y0+1+m*2;
   const side=tut&&coachSide();
   const toolH=$('tErase').offsetHeight||60;
   const tall=!tut&&H>W*1.15, bar=document.querySelector('.bar'), dock=document.querySelector('.dock');
@@ -1319,6 +1330,10 @@ function updateView(dt){
     const m=menuArea(),p=menuMix(performance.now());
     ax=m.x+(ax-m.x)*p;ay=m.y+(ay-m.y)*p;aw=m.w+(aw-m.w)*p;ah=m.h+(ah-m.h)*p;
   }
+  // the town's long side runs along the screen's long side: if the bounds do not, the camera turns 90°
+  const turnTo=!tut&&$('intro').hidden&&b.x1-b.x0!==b.y1-b.y0&&(b.x1-b.x0>b.y1-b.y0)!==(aw>=ah)?1:0;
+  camTurn=camTurn<0?turnTo:camTurn+(turnTo-camTurn)*k;
+  const th=camTurn*Math.PI/2,co=Math.cos(th),si=Math.sin(th),bw=co*cw+si*ch,bh=co*ch+si*cw;
   // the ground is seen at an angle, so its depth shows shorter; leave room above for the tallest buildings
   let s=Math.min(aw/bw,ah/(bh*SE+1.1*CE),MAX_SQUARE)*.9*(!$('intro').hidden?menuZoom:1);
   let fx=(c.x0+c.x1+1)/2,fy=(c.y0+c.y1+1)/2;
@@ -1335,7 +1350,7 @@ function updateView(dt){
   // a view offset puts the focus at (sx, sy) on screen
   const dist=H/(2*s*Math.tan(FOV*Math.PI/360)),ty=.25;
   cam3.aspect=W/Math.max(1,H);cam3.setViewOffset(W,H,W/2-sx,H/2-sy,W,H);
-  cam3.position.set(fx,ty+SE*dist,fy+CE*dist);cam3.lookAt(fx,ty,fy);cam3.near=Math.max(.1,dist*.3);cam3.far=dist*4;
+  cam3.position.set(fx+si*CE*dist,ty+SE*dist,fy+co*CE*dist);cam3.lookAt(fx,ty,fy);cam3.near=Math.max(.1,dist*.3);cam3.far=dist*4;
   cam3.updateProjectionMatrix();cam3.updateMatrixWorld();
   scene.fog.near=dist*1.05;scene.fog.far=dist*2.4;
 }
@@ -1343,7 +1358,7 @@ function updateView(dt){
 // While zoomed in, dragging on empty ground moves the view.
 let zoom={z:1,tz:1,fx:0,fy:0,tfx:0,tfy:0,full:2};
 function clampFocus(){
-  const b=st.bounds,s2=view.s/Math.max(0.01,zoom.z)*zoom.tz,hw=W/(2*s2),hh=H/(2*s2*SE);
+  const b=st.bounds,s2=view.s/Math.max(0.01,zoom.z)*zoom.tz,sw=W/(2*s2),sh=H/(2*s2*SE),turned=camTurn>.5,hw=turned?sh:sw,hh=turned?sw:sh;
   const lo=(a,w)=>a+w,clamp=(v,a,b2)=>a>b2?(a+b2)/2:Math.max(a,Math.min(b2,v));
   zoom.tfx=clamp(zoom.tfx,b.x0+hw-0.8,b.x1+1-hw+0.8);zoom.tfy=clamp(zoom.tfy,b.y0+hh-0.8,b.y1+1-hh+0.8);
 }
@@ -1412,7 +1427,8 @@ function cancelHold(){if(drag&&drag.hold){clearTimeout(drag.hold.timer);drag.hol
 cv.addEventListener('pointermove',e=>{
   const i=ptr(e);hover=i;
   if(drag&&drag.pan){
-    zoom.tfx=drag.fx-(e.clientX-drag.x)/view.s;zoom.tfy=drag.fy-(e.clientY-drag.y)/(view.s*SE);
+    {const u=(e.clientX-drag.x)/view.s,v=(e.clientY-drag.y)/(view.s*SE),th=Math.max(0,camTurn)*Math.PI/2,co=Math.cos(th),si=Math.sin(th);
+    zoom.tfx=drag.fx-u*co-v*si;zoom.tfy=drag.fy+u*si-v*co}
     clampFocus();zoom.fx=zoom.tfx;zoom.fy=zoom.tfy;return;
   }
   if(!drag||i<0||st.paused) return;
@@ -1526,7 +1542,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&!st.paused
 
 const SPEEDS=[{v:0.5,l:'½×',n:'slow'},{v:1,l:'1×',n:'normal'},{v:2,l:'2×',n:'fast'}];
 let speedI=1;try{const raw=localStorage.getItem('livewire-speed');const s=raw===null?NaN:+raw;if(s>=0&&s<3)speedI=s}catch(e){}
-function applySpeed(){const s=SPEEDS[speedI],h=$('speedBtn').classList.contains('halved');$('speedBtn').textContent=h?'½ '+s.l:s.l;$('speedBtn').setAttribute('aria-label','Game speed: '+s.n+'. Click to change')}
+function applySpeed(){const s=SPEEDS[speedI];$('speedBtn').textContent=s.l;$('speedBtn').setAttribute('aria-label','Game speed: '+s.n+'. Click to change')}
 function cycleSpeed(){speedI=(speedI+1)%SPEEDS.length;applySpeed();try{localStorage.setItem('livewire-speed',speedI)}catch(e){}}
 $('speedBtn').onclick=cycleSpeed;applySpeed();
 let userPaused=false;
@@ -1581,7 +1597,7 @@ function resumeRun(){
   links=new Set(run.links);cross=new Uint8Array(N);run.cross.forEach(k=>cross[k]=1);bridge=new Uint8Array(N);run.bridge.forEach(k=>bridge[k]=1);
   plants=run.plants;houses=run.houses;occ=new Array(N).fill(null);
   for(const e of plants.concat(houses)) occ[idx(e.x,e.y)]=e;
-  st=run.st;st.cam={...st.bounds};fitBounds();
+  st=run.st;st.cam={...st.bounds};fitBounds();camTurn=-1;
   $('net').classList.toggle('unread',!!(st.stmtNew&&st.lastW));
   allocate();updateHud();updateCityLabel();
   closeMenu();userPaused=false;togglePause();
@@ -1607,18 +1623,19 @@ window.desktopBeforeQuit=()=>{saveRun();if(window.desktopFlushSave) desktopFlush
    - silent: the first connection, a crossover, the price of a build. The previews and the money chip show them.
      The end of a week makes the chip glow; a tap on it opens the weekly statement.
    A first-time hint (a toast) teaches one rule, once for each player.
-   One message at a time: an alert, a hint, a star or an open statement blocks the others (see msgBusy()).
+   One message at a time: an alert, a hint, a star, an open statement or the open breakdown blocks the others (see msgBusy()).
    A message that comes while another shows waits; each kind keeps at most one waiting message, the newest.
    A notice that answers a player action (a rule, not enough money) shows at once. No message moves the camera. */
 // the wall clock of the messages (a test can replace it with its own clock)
 let wallMs=()=>performance.now();
 const NEWS_GAP=8000,FLOAT_GAP=5000,STMT_MS=8000,CHIP_MS=2000;
-// A hint stays until the player taps it, and the game runs at half speed while it shows.
+// A hint closes on a tap, or by itself after a time to read it. No message changes the game speed.
 let toastT=0;
 const toastOpen=()=>!$('toast').hidden;
 // the message on screen, if any: an open statement, the alert, a hint or a star (feedback notices do not count)
 function msgBusy(skip){
   if(skip!=='stmt'&&!$('stmt').hidden) return 'stmt';
+  if(skip!=='brk'&&!$('brk').hidden) return 'brk';
   if(skip!=='alert'&&!$('alert').hidden) return 'alert';
   if(skip!=='hint'&&toastOpen()) return 'hint';
   if(skip!=='star'&&$('notices').querySelector('.notice.star')) return 'star';
@@ -1626,8 +1643,8 @@ function msgBusy(skip){
 }
 function toast(msg){
   if(previewing)return;const t=$('toast');
-  t.innerHTML='';t.append(msg);const k=document.createElement('span');k.className='tclose';k.textContent='Half speed · tap to close';t.append(k);
-  t.hidden=false;$('speedBtn').classList.add('halved');applySpeed();
+  t.innerHTML='';t.append(msg);const k=document.createElement('span');k.className='tclose';k.textContent='Tap to close';t.append(k);
+  t.hidden=false;clearTimeout(toastT);toastT=setTimeout(hideToast,Math.max(10,4+t.textContent.length/14)*1000);
   // the tip sits at the bottom, just above the tool dock (and above the coach card in the tutorial)
   let edge=document.querySelector('.dock').getBoundingClientRect().top;
   const coach=$('coach');if(coach&&!coach.hidden&&coach.offsetHeight&&!coachSide()) edge=Math.min(edge,coach.getBoundingClientRect().top);
@@ -1660,7 +1677,7 @@ function pumpHint(){
   const [k,m]=hintQ.shift();seen[k]=1;try{localStorage.setItem(SEEN_KEY,JSON.stringify(seen))}catch(e){}
   toast(m);
 }
-function hideToast(){$('toast').hidden=true;toastT=0;$('speedBtn').classList.remove('halved');applySpeed()}
+function hideToast(){$('toast').hidden=true;clearTimeout(toastT);toastT=0}
 $('toast').addEventListener('click',hideToast);
 // the city's building rule: a hint once for each city, the first time the player picks up a plant there
 function ruleHint(){if(tut)return;const S=SRC();hint('rule-'+city().id,`${S.name}: ${S.where}. A green square shows where a plant can stand.`)}
@@ -1682,14 +1699,17 @@ function timeTo(amount,perWeek){
   const d=amount/(perWeek/7);
   return d<=1?'about 1 day':d<7?`about ${Math.ceil(d)} days`:`about ${pl(Math.ceil(d/7),'week')}`;
 }
-// income a week at today's state, the bills a week, and the profit a week (what the chip shows)
+// income a week at today's state, the bills a week, and the profit a week (what the chip shows).
+// The same pay as update(): a dim customer pays its share; a closed-in customer, or a new one not yet lit, pays nothing.
+const payShare=h=>h.powered?1:h.locked||h.grace>0?0:(h.share||0);
 function incomeRate(){
   const rate=ECON.pay*(st.allLit?ECON.allLit:1);
-  return houses.reduce((a,h)=>a+rate*payOf(h)*(h.powered?1:(h.share||0)),0);
+  return houses.reduce((a,h)=>a+rate*payOf(h)*payShare(h),0);
 }
 // the bill on Sunday: cable and plants as they stand, and fuel for a full week at today's load
 function weekBill(){const u=upkeep(),fuel=Math.round(plants.reduce((a,p)=>a+plantFuel(p),0));return {cable:u.cable,plants:u.plants,fuel,total:u.cable+u.plants+fuel}}
-const netWeek=()=>Math.round(incomeRate()*WEEK-weekBill().total);
+// week 1 has no bills (see weekEnd), so its profit a week is the income only
+const netWeek=()=>Math.round(incomeRate()*WEEK-(st.week>1?weekBill().total:0));
 function noMoney(x,what){
   if(st.money<0){notice('In debt. You cannot build until your cash is above $0.','bill');return}
   const net=netWeek();
@@ -1961,9 +1981,9 @@ function update(dt){
     const pool=houses.filter(h=>(h.extra||0)<TYPES[h.color].maxExtra&&st.t-h.born>60);
     if(pool.length){
       const h=pool[rnd(0,pool.length-1)],T=TYPES[h.color];h.extra=(h.extra||0)+1;
-      // map only: at most one appliance float each FLOAT_GAP
-      // bot mode skips it: its rnd call depends on the wall clock, so the seeded bot games would not repeat
-      if(!botMode&&wallMs()-applAt>=FLOAT_GAP){applAt=wallMs();floatText(h.x+.5,h.y-.2,`${T.buys[rnd(0,T.buys.length-1)]} +1 pip`)}sfx.pluck(h.color);ripple(h.x+.5,h.y+.5,h.color,1,0.7);
+      // map only: at most one appliance float each FLOAT_GAP. The name comes from the customer, not from the random
+      // sequence: the float depends on the wall clock, and the same seed must give the same game at any frame rate
+      if(!botMode&&wallMs()-applAt>=FLOAT_GAP){applAt=wallMs();floatText(h.x+.5,h.y-.2,`${T.buys[(h.x*7+h.y*3+h.extra)%T.buys.length]} +1 pip`)}sfx.pluck(h.color);ripple(h.x+.5,h.y+.5,h.color,1,0.7);
       ensureSupply(h.color);allocate();
     }
   }
@@ -1983,10 +2003,16 @@ function updateHud(){
    $('tPlant').classList.toggle('poor',st.money<plantCost());$('tPlant').style.setProperty('--plant-color',pc);
    const em=$('nPlantShort');em.hidden=tut||!sh;em.textContent=`short ${sh}`;$('tPlant').classList.toggle('need',!tut&&sh>0);
    $('tPlant').setAttribute('aria-label',`Build a plant: ${fmt$(plantCost())}, upkeep $${newPlantUpkeep(c)} a week`+(sh?`. ${cap1(COLOR_NAMES[c])} is ${pl(sh,'pip')} short`:''))}
-  {let html='';for(let c=0;c<st.colors;c++){const all=houses.filter(h=>h.color===c),on=all.filter(h=>h.powered).length;
+  // the legend: one item per colour, changed in place, so a 'short N' badge pops only when its number changes
+  {const box=$('lit');while(box.children.length>st.colors)box.lastChild.remove();
+   for(let c=0;c<st.colors;c++){const all=houses.filter(h=>h.color===c),on=all.filter(h=>h.powered).length;
     const sh=demOf(c)-capOf(c),short=sh>0;st.short[c]=short;if(!tut&&!previewing) checkShort(c,short);
-    html+=`<span class="lg${short?' short':''}" style="color:var(${NET_VARS[c]})" title="${TYPES[c].name}: ${TYPES[c].volt}${short?` · ${pl(sh,'pip')} short`:''}">${TYPE_ICONS[c]}<b>${on}/${all.length}</b>${short?`<i>short ${sh}</i>`:''}</span>`}
-   if($('lit').innerHTML!==html)$('lit').innerHTML=html}
+    let el=box.children[c];if(!el){el=document.createElement('span');el.innerHTML=`${TYPE_ICONS[c]}<b></b><i hidden></i>`;el.style.color=`var(${NET_VARS[c]})`;box.append(el)}
+    el.className='lg'+(short?' short':'');el.title=`${TYPES[c].name}: ${TYPES[c].volt}${short?` · ${pl(sh,'pip')} short`:''}`;
+    const b=el.querySelector('b'),i=el.querySelector('i'),t=short?`short\u00a0${sh}`:'';
+    if(b.textContent!==`${on}/${all.length}`)b.textContent=`${on}/${all.length}`;
+    if(i.textContent!==t){i.textContent=t;i.hidden=!short;i.classList.remove('pop');if(short&&!reduceMotion){void i.offsetWidth;i.classList.add('pop')}}}
+   if(box.offsetHeight!==legendH){legendH=box.offsetHeight;placeNotices()}}
   updateMoney();$('score').classList.toggle('debt',st.money<0);
   if(cardPlant) updatePlantCard();
   if(!tut&&!st.over){updateAlert();checkHints();pumpHint();pumpNews()}
@@ -2000,8 +2026,9 @@ function updateMoney(){
   if(netFlash&&netFlash.st===st&&now<netFlash.until){const d=net-netFlash.base;if(d!==0){v=d;flash=true}}
   const html=`<b>${signed$(v)}</b><small>/wk</small><span class="car" aria-hidden="true">▾</span>`;
   if(chip.innerHTML!==html){chip.innerHTML=html;if(flash){chip.classList.remove('flash');void chip.offsetWidth;chip.classList.add('flash')}}
-  chip.classList.toggle('loss',v<0);
-  const say=flash?`Profit a week changed by ${signed$(v)}`:`Profit a week at today's rate: ${signed$(net)}. Tap for the details.`;
+  const dimN=houses.filter(h=>!h.powered&&h.share>0).length,risk=dimN>0&&(dimN*2>houses.length||houses.some(h=>!h.powered&&h.b>=.5));
+  chip.classList.toggle('loss',v<0);chip.classList.toggle('warn',v>=0&&!flash&&risk);
+  const say=flash?`Profit a week changed by ${signed$(v)}`:`Profit a week at today's rate: ${signed$(net)}.`+(risk?` ${pl(dimN,'customer')} dim: they pay less and go dark.`:'')+' Tap for the details.';
   if(chip.getAttribute('aria-label')!==say)chip.setAttribute('aria-label',say);
   const d=Math.min(6,Math.floor(Math.min(WEEK,st.weekT)/WEEK*7)),when=`Week ${st.week} · ${DAYS[d]}`;
   if($('wkWhen').textContent!==when)$('wkWhen').textContent=when;
@@ -2020,7 +2047,7 @@ function updateMoney(){
 function fillBreakdown(net){
   const mul=st.allLit?ECON.allLit:1,b=weekBill();let base=0,rows='';
   for(let c=0;c<st.colors;c++){const hs=houses.filter(h=>h.color===c),lit=hs.filter(h=>h.powered).length,dim=hs.filter(h=>!h.powered&&h.share>0).length,wait=hs.length-lit-dim;
-    const pay=hs.reduce((a,h)=>a+ECON.pay*WEEK*payOf(h)*(h.powered?1:(h.share||0)),0);base+=pay;
+    const pay=hs.reduce((a,h)=>a+ECON.pay*WEEK*payOf(h)*payShare(h),0);base+=pay;
     rows+=`<div class="r"><span>${TYPES[c].name}: ${lit} lit${dim?`, <span class="dim">${dim} dim</span>`:''}${wait?`, ${wait} dark`:''}</span><b class="pos">+${nb$(pay)}</b></div>`}
   let sq=0,br=0,xs=0;for(let i=0;i<N;i++){sq+=wires[i].length;if(bridge[i])br++;if(cross[i])xs++}
   const pips=plants.reduce((a,p)=>a+p.cap,0),spare=pips-plants.reduce((a,p)=>a+p.load,0),cp=cheapestUp();
@@ -2031,8 +2058,8 @@ function fillBreakdown(net){
     `<div class="r"><span>Plants: ${plants.length}, ${pl(pips,'pip')}</span><b class="neg">−${nb$(b.plants)}</b>${spare>0?`<small>${pl(spare,'spare pip')}: ${nb$(spare*UPKEEP.pip)} of this</small>`:''}</div>`+
     (b.fuel?`<div class="r"><span>Fuel</span><b class="neg">−${nb$(b.fuel)}</b></div>`:'')+
     `<div class="sep"></div>`+
-    `<div class="r tot"><span>Profit a week</span><b class="${net<0?'neg':'pos'}">${nbs$(net)}</b></div>`+
-    (st.week===1?'<div class="r"><small>Week 1 has no bills. Bills start in week 2.</small></div>':'')+
+    `<div class="r tot"><span>${st.week===1?'Profit in week 1':'Profit a week'}</span><b class="${net<0?'neg':'pos'}">${nbs$(net)}</b></div>`+
+    (st.week===1?`<div class="r"><small>Week 1 has no bills. From week 2, the bills above make it ${nbs$(Math.round(incomeRate()*WEEK-b.total))} a week.</small></div>`:'')+
     `<div class="nx">${cp?`Next +2 pips: <b>${nb$(upCost(cp))}</b>${upsOf(cp)>0?' (the cheapest plant)':''}`:`All plants at the max (${ECON.upMax} upgrades)`} · new plant: <b>${nb$(plantCost())}</b> (+${Math.round((ECON.plantMul-1)*100)}% each)</div>`+
     `<div class="tip">${bestAction()}</div>`+(st.lastW?`<button type="button" class="linkbtn stl" data-stmt>Week ${st.lastW.wk} statement</button>`:'');
   if($('brk').innerHTML!==html)$('brk').innerHTML=html;
@@ -2040,6 +2067,9 @@ function fillBreakdown(net){
 function toggleBreakdown(open){
   const pop=$('brk');open=open===undefined?pop.hidden:open;
   pop.hidden=!open;$('net').setAttribute('aria-expanded',String(open));document.querySelector('.bar').classList.toggle('brkopen',open);if(open)updateMoney();
+  // the alert and the breakdown use the same place: the alert waits while the breakdown is open, and comes back after
+  if(open&&!$('alert').hidden){$('alert').hidden=true;alertKey='';placeNotices()}
+  if(!open&&st&&!tut&&!st.over&&$('intro').hidden)updateHud();
 }
 // a tap on the chip: the new weekly statement first, if the player has not read it; else the breakdown
 $('net').onclick=e=>{e.stopPropagation();
@@ -2063,7 +2093,9 @@ function pickAlert(){
 // the feedback notices sit under the alert, so they never cover it
 function placeNotices(){
   const a=$('alert'),n=$('notices');
-  n.style.top=a.hidden?'':Math.round(a.getBoundingClientRect().bottom+6)+'px';
+  // with no alert, under the bar when the legend takes two lines (a phone with 4 colours)
+  const bar=document.querySelector('.bar').getBoundingClientRect().bottom+6,base=parseFloat(getComputedStyle(n).getPropertyValue('--top'))||0;
+  n.style.top=!a.hidden?Math.round(a.getBoundingClientRect().bottom+6)+'px':bar>base?Math.round(bar)+'px':'';
 }
 function updateAlert(){
   const el=$('alert'),k=pickAlert();
@@ -3062,7 +3094,7 @@ function sync3D(now){
   let sc=0;
   const pd=pdrag&&pdrag.on?pdrag:null;
   if((st.mode==='plant'||pd)&&!st.paused){
-    spotMat.color.set(theme.nets[pd?pd.color:st.plantColor]);spotMat.opacity=.2+.06*Math.sin(now/300);const M4=new T3.Matrix4();
+    spotMat.color.set(theme.nets[pd?pd.color:st.plantColor]);spotMat.opacity=(theme.glow?.28:.5)+.07*Math.sin(now/300);const M4=new T3.Matrix4();
     for(let y=Math.ceil(c.y0);y<=c.y1;y++)for(let x=Math.ceil(c.x0);x<=c.x1;x++)if(plantSpot(x,y,pd?pd.color:st.plantColor)){M4.makeTranslation(x+.5,cellH[idx(x,y)]+.015,y+.5);spots.setMatrixAt(sc++,M4)}
   }
   spots.count=sc;spots.instanceMatrix.needsUpdate=true;
@@ -3092,7 +3124,7 @@ function sync3D(now){
       holdM.visible=true;holdM.position.set(h.p.x+.5,cellH[idx(h.p.x,h.p.y)]+.06,h.p.y+.5);holdM.material.color.set(theme.nets[h.p.color])}}
   // light and shadows follow the view
   const tx=view.fx||COLS/2,tz=view.fy||ROWS/2,ext=Math.max(c.x1-c.x0,c.y1-c.y0)/2+7;
-  sun.target.position.set(tx,0,tz);sun.position.set(tx-6,12,tz+7);
+  sun.target.position.set(tx,0,tz);{const th=Math.max(0,camTurn)*Math.PI/2,co=Math.cos(th),si=Math.sin(th);sun.position.set(tx-6*co+7*si,12,tz+6*si+7*co)}
   Object.assign(sun.shadow.camera,{left:-ext,right:ext,top:ext,bottom:-ext,near:.5,far:80});sun.shadow.camera.updateProjectionMatrix();
 }
 // a small card above a point on the map. lines: arrays of [text, colour] parts; the first line is in mono.
@@ -3139,8 +3171,15 @@ function overlay2D(now){
     if(drag.cross)L.push([[`incl. ${pl(drag.cross,'crossover')} $${drag.cross*ECON.cross}`]]);
     bubble(sx,sy-8,L)}
   ctx.font='600 13px "IBM Plex Mono",ui-monospace,monospace';ctx.textAlign='center';ctx.lineJoin='round';ctx.textBaseline='alphabetic';
+  // each float stays inside the view, and a float that would cover an older one moves up a line (and stays there)
+  const placed=[],FH=17,EDGE=8;
   for(const f of floats){
-    const p=f.t/f.dur,[sx,s0]=worldToScreen(f.x,f.y,.7),sy=s0-10-p*26;
+    const p=f.t/f.dur,[x0,s0]=worldToScreen(f.x,f.y,.7),w=f.w||(f.w=ctx.measureText(f.text).width+6);
+    const sx=Math.max(EDGE+w/2,Math.min(W-EDGE-w/2,x0));
+    let sy=s0-10-p*26-(f.dy||0);
+    for(let k=0;k<6;k++){const hit=placed.find(r=>Math.abs(r.x-sx)<(r.w+w)/2&&Math.abs(r.y-sy)<FH);if(!hit)break;
+      const up=sy-(hit.y-FH);f.dy=(f.dy||0)+up;sy-=up}
+    sy=Math.max(FH+EDGE,Math.min(H-EDGE,sy));placed.push({x:sx,y:sy,w});
     ctx.globalAlpha=p<0.12?p/0.12:1-Math.max(0,(p-0.6)/0.4);
     ctx.lineWidth=4;ctx.strokeStyle=theme.bg;ctx.strokeText(f.text,sx,sy);ctx.fillStyle=theme.ink;ctx.fillText(f.text,sx,sy);
   }
@@ -3152,11 +3191,11 @@ onTheme();
 let last=performance.now(),themeAcc=0,dtDraw=0.016,saveAcc=0;
 // the current pulses move at the game speed and stop on pause; the menu town and the tutorial keep real time
 let pulsePh=0;
-const pulseRate=()=>inMenu()||tut?1:st.paused||st.over?0:SPEEDS[speedI].v*(toastOpen()?0.5:1);
+const pulseRate=()=>inMenu()||tut?1:st.paused||st.over?0:SPEEDS[speedI].v;
 function frame(now){
   if(botMode) return;
   const dt=Math.max(0,Math.min(0.05,(now-last)/1000));last=now;dtDraw=dt;
-  if(!st.paused&&!st.over) update(dt*SPEEDS[speedI].v*(toastOpen()?0.5:1));
+  if(!st.paused&&!st.over) update(dt*SPEEDS[speedI].v);
   pulsePh=(pulsePh+dt*1.1*pulseRate())%.5;
   beaconT=(beaconT+dt*pulseRate())%BEACON.clock;
   flashes.forEach(f=>f.t-=dt);
@@ -3326,7 +3365,7 @@ function showTown(i){
   ({links,water,wires,cross,bridge,occ,plants,houses,st,energized}=structuredClone(s.state));pipe=s.pipe;contours=s.contours;
   ripples=[];floats=[];flashes=[];linkBorn=new Map();drag=null;hover=-1;
   for(const e of plants.concat(houses)){delete e.vis;delete e.litAt;e.born=Math.min(e.born,st.t-1)}
-  st.paused=true;st.over=false;st.mode='draw';fitBounds();st.cam={...st.bounds};
+  st.paused=true;st.over=false;st.mode='draw';fitBounds();st.cam={...st.bounds};camTurn=-1;
   zoom={z:1,tz:1,fx:0,fy:0,tfx:0,tfy:0,full:2};groundDirty=true;
 }
 
