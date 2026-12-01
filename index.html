@@ -388,7 +388,7 @@ body.in-menu .notices{display:none}
   <div class="brand panel" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="currentColor"/></svg><span>Wattsville</span><span class="sub" id="cityLabel"></span></div>
   <div class="hud">
     <div class="hud-top"><span class="money" id="score" title="Money to spend">$0</span><button type="button" class="netchip" id="net" aria-expanded="false" aria-controls="brk" title="Profit a week at today's rate. Tap for the details."><b id="netV">+$0</b><small>/wk</small><span class="car" aria-hidden="true">▾</span></button></div>
-    <div class="hud-sub"><span id="wkWhen">Week 1 · Mon</span><span class="days" id="days" aria-hidden="true"></span><span class="starbar" id="starBar" title="Stars count the profit of this run: your best cash, less the start cash"><span class="stars" id="starsHud" aria-label="Stars earned this run">☆☆☆</span><span class="pb" aria-hidden="true"><i id="starFill"></i></span><span id="starTxt"></span></span></div>
+    <div class="hud-sub"><span id="wkWhen">Week 1 · Mon</span><span class="days" id="days" aria-hidden="true"></span><span class="starbar" id="starBar" title="Stars count the profit of this run: your best cash, less the start cash. Refunds and plant sales do not count."><span class="stars" id="starsHud" aria-label="Stars earned this run">☆☆☆</span><span class="pb" aria-hidden="true"><i id="starFill"></i></span><span id="starTxt"></span></span></div>
     <div class="brk panel" id="brk" role="region" aria-label="Money each week" hidden></div>
     <div class="hud-row"><div class="legend" id="lit" title="Customers fully lit, by type"></div></div>
     <div class="alert" id="alert" role="alert" hidden></div>
@@ -453,7 +453,7 @@ body.in-menu .notices{display:none}
           <li>Each color is a voltage for one kind of customer: amber for homes, blue for factories, magenta for tram depots, green for charging stations. Factories and depots use 2 pips but pay more.</li>
           <li>Each lit home pays $30 a week; with every home lit, pay is ×1.25. Each week ends with bills for cable, plants and fuel. The chip next to your cash shows your profit a week: tap it for the details. It glows when a week ends: tap it to see the week's statement.</li>
           <li>The town has a size limit. When it has no more room, it grows up: a home becomes an apartment block, then a tower block, and other customers get more floors. Each level needs more pips and pays more. Scaffolding and a <b>+</b> show over a building for a few seconds before it rises: add capacity to its network, or it browns out.</li>
-          <li>Stars count your profit: your best cash, less the start cash. Unlit homes slowly dim; if one goes fully dark, the game ends.</li>
+          <li>Stars count your profit: your best cash, less the start cash. Money back from erased cable or a sold plant does not count. Unlit homes slowly dim; if one goes fully dark, the game ends.</li>
         </ul>
         <button class="secondary" id="tutBtn">Play the tutorial</button>
         <button class="primary" id="helpBack">Back to the cities</button>
@@ -466,7 +466,7 @@ body.in-menu .notices{display:none}
       <h2>Blackout</h2>
       <p id="overWhy">A home went dark for too long.</p>
       <div class="big" id="overScore">$0</div>
-      <p class="note" id="overHow">Profit = your best cash − the start cash.</p>
+      <p class="note" id="overHow">Profit = your best cash − the start cash − refunds not spent.</p>
       <div class="starrow" id="overStars" aria-label="Stars"></div>
       <p id="overMeta"></p>
       <p class="next" id="overNext"></p>
@@ -764,7 +764,8 @@ const bestFor=c=>{try{return +localStorage.getItem(BEST_KEY+c.id)||0}catch(e){re
    plant upgrades (+2 pips) and new plants. An upgrade's price depends only on the level of that plant
    (see stepCost), and each plant takes at most ECON.upMax upgrades; a new plant's price rises by a
    percentage with each plant bought.
-   Stars: three targets for the profit of a run: the most cash the company had, less the money it started with.
+   Stars: three targets for the profit of a run: the most cash the company had, less the money it started with,
+   less refunds not spent again (st.refund: erased cable, sold plants). So erase and sell cannot raise the score.
    So a lean network beats a big wasteful one. All cities are open from the start. */
 const ECON={pay:0.25,allLit:1.25,cable:1,bridge:8,cross:10,up:15,upGrow:1.5,upFlat:0,upStep:0,upMax:3,plant:25,plantMul:1.2,first:2,saved:5};
 // pacing: seconds a powered home takes to fully recover; an unconnected home to go dark; the brownout
@@ -817,13 +818,18 @@ const cheapestUp=c=>{let best=null;for(const p of plants)if((c===undefined||p.co
 const upCost=p=>{if(p===undefined)p=cheapestUp();return p&&!atMax(p)?stepCost(upsOf(p)):Infinity};
 const plantCost=()=>Math.round(ECON.plant*SRC().cost*Math.pow(ECON.plantMul,st.built));
 function earn(x){st.money+=x;st.weekIn=(st.weekIn||0)+x}
-// the score of a run is its profit: the most cash the company has had, less the money it started with
-function trackProfit(){st.score=Math.max(st.score,st.money-st.start)}
+// money back from an erase or a sale: the player can spend it, but it is not profit. st.refund holds the refunds
+// not yet spent again; spend() uses them up first. So a refund never raises the score, and a rebuild with refund
+// money (erase a cable, draw it again) does not lower it.
+function refund(x){st.money+=x;st.refund=(st.refund||0)+x;st.wkRefund=(st.wkRefund||0)+x}
+// the score of a run is its profit: the most cash the company has had, less the money it started with,
+// less the refunds not spent again
+function trackProfit(){st.score=Math.max(st.score,st.money-st.start-(st.refund||0))}
 // what: the words for the thing bought, for the 'Not enough money' notice (e.g. 'A Homes plant costs')
 function spend(x,what){
   if(st.money<x){if(!previewing&&!tut)noMoney(x,what);sfx.thud();return false}
   if(!previewing)markBuild();
-  st.money-=x;st.wkSpend=(st.wkSpend||0)+x;return true
+  st.money-=x;st.wkSpend=(st.wkSpend||0)+x;if(st.refund)st.refund=Math.max(0,st.refund-x);return true
 }
 // money in text: '−$1,493', never '$-1,493'. A word joiner keeps the sign on the number's line.
 const fmt$=v=>(v<0?'\u2212\u2060':'')+'$'+Math.floor(Math.abs(v)+1e-9).toLocaleString();
@@ -1195,9 +1201,9 @@ function eraseCell(i){
   if(wires[i].length){
     if(!previewing)markBuild();
     for(const k of links){const l=unlk(k);if(l.a===i||l.b===i){links.delete(k);linkBorn.delete(k)}}
-    st.money+=wires[i].length*ECON.cable;wires[i]=[];
-    if(bridge[i]){bridge[i]=0;st.money+=ECON.bridge}
-    if(cross[i]){cross[i]=0;st.money+=ECON.cross}
+    refund(wires[i].length*ECON.cable);wires[i]=[];
+    if(bridge[i]){bridge[i]=0;refund(ECON.bridge)}
+    if(cross[i]){cross[i]=0;refund(ECON.cross)}
     sfx.erase();
   }
 }
@@ -1229,7 +1235,7 @@ function sellPlant(p){
   if(!previewing)markBuild();
   plants.splice(plants.indexOf(p),1);occ[i]=null;
   for(const k of links){const l=unlk(k);if(l.a===i||l.b===i){links.delete(k);linkBorn.delete(k)}}
-  st.money+=v;sfx.erase();ripple(p.x+.5,p.y+.5,p.color,1.6,0.9);floatText(p.x+.5,p.y,`Sold +$${v} \u00b7 bills \u2212$${saves}/wk`);
+  refund(v);sfx.erase();ripple(p.x+.5,p.y+.5,p.color,1.6,0.9);floatText(p.x+.5,p.y,`Sold +$${v} \u00b7 bills \u2212$${saves}/wk`);
   ensureSupply(p.color);allocate();return true;
 }
 // what a plant earns: the pips it sends, at the pay of its colour's customers, for a week
@@ -1733,7 +1739,7 @@ function showStatement(W,kept){
   el.className='stmt'+(loss?' loss':'');el.dataset.kept=kept?'1':'';
   el.innerHTML=`<div class="hd"><span>Week ${W.wk}: cash ${loss?'down':'up'}</span><b>${nbs$(W.cash)}</b></div>`+
     `<div class="split">${[['',W.inc],['b',W.bill],['c',W.build]].filter(x=>x[1]>0).map(([k,v])=>`<i class="${k}" style="flex:${v/tot}"></i>`).join('')}</div>`+
-    `<div class="lg"><span>Paid ${fmt$(W.inc)}</span><span style="color:var(--danger)">Bills ${fmt$(W.bill)}</span><span style="color:var(--net-c)">Building ${fmt$(W.build)}</span></div>`+
+    `<div class="lg"><span>Paid ${fmt$(W.inc)}</span><span style="color:var(--danger)">Bills ${fmt$(W.bill)}</span><span style="color:var(--net-c)">Building ${fmt$(W.build)}</span>${W.ref>0?`<span style="color:var(--muted)">Refunds ${fmt$(W.ref)}, not profit</span>`:''}</div>`+
     `<p>Running profit: <b>${nbs$(run)}</b> a week before building.`+(W.wk===1&&!tut?' Bills start in week 2.':'')+
       (nx?` Next star at <b>${fmt$(nx)}</b>${wks?`: about ${pl(wks,'week')}`:''}.`:'')+`</p>`+
     (W.note?`<p>${W.note}</p>`:'')+
@@ -1768,10 +1774,10 @@ function weekEnd(){
   // pay the week's running costs first (week 1 is free while the company gets started)
   const bill=st.week>1?upkeep():{total:0,cable:0,plants:0,fuel:0};st.money-=bill.total;st.lastBill=bill.total;st.fuel=0;
   const income=st.weekIn||0;st.weekIn=0;
-  // the change in cash this week; building is what is left: income − bills − change (sales and refunds count against it)
-  const cash=Math.round(st.money-(st.wkCash0??st.money)),build=Math.max(0,Math.round(income-bill.total-cash));
-  const W={wk:st.week,inc:Math.round(income),bill:bill.total,bills:bill,build,cash,up:st.wkUp||0,nUp:st.wkUpN||0,plant:st.wkPlant||0,nPlant:st.wkPlantN||0,cable:st.wkCable||0};
-  st.wkCash0=st.money;st.wkUp=st.wkUpN=st.wkPlant=st.wkPlantN=st.wkCable=st.wkSpend=0;
+  // the change in cash this week; building is what is left: income − bills + refunds − change
+  const ref=Math.round(st.wkRefund||0),cash=Math.round(st.money-(st.wkCash0??st.money)),build=Math.max(0,Math.round(income-bill.total+ref-cash));
+  const W={wk:st.week,inc:Math.round(income),bill:bill.total,bills:bill,build,ref,cash,up:st.wkUp||0,nUp:st.wkUpN||0,plant:st.wkPlant||0,nPlant:st.wkPlantN||0,cable:st.wkCable||0};
+  st.wkCash0=st.money;st.wkUp=st.wkUpN=st.wkPlant=st.wkPlantN=st.wkCable=st.wkSpend=st.wkRefund=0;
   st.bestWeek=Math.max(st.bestWeek??-1e9,cash);
   st.week++;st.weekT=0;sfx.week();
   fitBounds();
@@ -1814,7 +1820,7 @@ function gameOver(h){
   steamRunEnded(C,kwh);
   $('overWhy').textContent=`A home went dark for too long, and ${C.name} lost faith in its power company.`;
   $('overScore').textContent=fmt$(kwh)+' profit';
-  $('overHow').textContent='Profit = your best cash \u2212 the start cash.'+(st.bestWeek>-1e9?` Best week: ${signed$(st.bestWeek)}.`:'');
+  $('overHow').textContent='Profit = your best cash \u2212 the start cash'+(st.refund>=1?' \u2212 refunds not spent.':'.')+(st.bestWeek>-1e9?` Best week: ${signed$(st.bestWeek)}.`:'');
   $('overStars').textContent=starStr(runStars);
   $('overMeta').textContent=`${C.name} ${C.year} · Week ${st.week}, ${DAYS[Math.min(6,Math.floor(st.weekT/WEEK*7))]} · ${houses.length} homes · ${st.rescues} saved · ${isBest?'New best':'Best '+fmt$(best)}`;
   const nextStar=C.stars.find(s=>s>kwh);
