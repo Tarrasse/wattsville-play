@@ -426,7 +426,7 @@ body.in-menu .notices{display:none}
         <ul>
           <li>Each city makes its power one way: water, coal, wind, nuclear or gas. Each kind of plant has a rule for where it can stand. Drag the Plant tile onto the map: a green square shows where a plant can stand.</li>
           <li>Drag from a plant, home or cable to lay cable ($1 a square, $8 more over water). Erase cable to get the money back.</li>
-          <li>Each plant powers as many homes as its pips. Too many homes on one network share the power: they all dim and pay less. Hold a plant to add 2 pips, or tap it to see its week, upgrade it or sell it. A plant takes 3 upgrades at most; after that, build a new plant.</li>
+          <li>Each plant powers as many homes as its pips. Too many homes on one network share the power: they all dim and pay less. Hold a plant to add 2 pips, or tap it to see its week, upgrade it or sell it. A plant takes 3 upgrades at most; after that, build a new plant. When the full town has no free square for a plant, drag the Plant tile to the town edge to buy land; each purchase costs more.</li>
           <li>Each color is a voltage for one kind of customer: amber for homes, blue for factories, magenta for tram depots, green for charging stations. Factories and depots use 2 pips but pay more.</li>
           <li>Each lit home pays $30 a week; with every home lit, pay is ×1.25. Each week ends with bills for cable, plants and fuel. The chip next to your cash shows your profit a week: tap it for the details. It glows when a week ends: tap it to see the week's statement.</li>
           <li>The town has a size limit. When it has no more room, it grows up: a home becomes an apartment block, then a tower block, and other customers get more floors. Each level needs more pips and pays more. Scaffolding and a <b>+</b> show over a building for a few seconds before it rises: add capacity to its network, or it browns out.</li>
@@ -653,7 +653,9 @@ readTheme();
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',readTheme);
 new MutationObserver(readTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 
-function inBounds(x,y){const b=st.bounds;return x>=b.x0&&x<=b.x1&&y>=b.y0&&y<=b.y1}
+// the town: the rectangle of st.bounds, and the land squares the player bought outside it (see 'buy land')
+const inRect=(x,y)=>{const b=st.bounds;return x>=b.x0&&x<=b.x1&&y>=b.y0&&y<=b.y1};
+function inBounds(x,y){return inRect(x,y)||(!!st.land&&st.land.length>0&&x>=0&&y>=0&&x<COLS&&y<ROWS&&ownedMap()[idx(x,y)]===1)}
 
 /* ---------- cities ---------- */
 // Each map is modelled on a real city in the year its first public electricity supply switched on.
@@ -669,36 +671,36 @@ const CITIES=[
   {id:'godalming',name:'Godalming',year:1881,place:'Surrey, England',source:'hydro',
    fact:'A water wheel at Westbrook Mill on the River Wey lit the town’s streets from September 1881.',
    why:'The world’s first public electricity supply: anyone in the town could ask to be connected, not only one mill or one house.',
-   plant:[-3,1],cable:40,bridges:2,cross:1,spawnMul:1.25,maxColors:2,area:[11,24],stars:[1000,13250,14250],
+   plant:[-3,1],cable:40,bridges:2,cross:1,spawnMul:1.25,maxColors:2,area:[11,24],stars:[1000,12500,13500],
    water:river([[-30,3],[-14,2],[-6,4],[2,3],[10,5],[18,4],[30,5]],1.6)},
   {id:'newyork',name:'New York',year:1882,place:'Lower Manhattan',source:'coal',
    fact:'Edison’s Pearl Street Station burned coal to turn its dynamos, and switched on for about 85 customers on 4 September 1882.',
    why:'The first central power station: one plant, cables under the streets and a meter for each paying customer. Power companies still work this way.',
-   plant:[3,1],cable:45,bridges:3,cross:1,spawnMul:1,maxColors:3,area:[11,24],stars:[1000,5250,6750],
+   plant:[3,1],cable:45,bridges:3,cross:1,spawnMul:1,maxColors:3,area:[11,24],stars:[750,4500,7000],
    // Manhattan narrows to its southern tip between the Hudson (west) and the East River (east)
    water:(x,y)=>{const s=Math.max(0,y-2)*0.6,L=-8+s,R=7-s;return (x<=L&&x>L-3)||(x>=R&&x<R+2)||y>=9}},
   {id:'askov',name:'Askov',year:1891,place:'Jutland, Denmark',source:'wind',
    fact:'Poul la Cour built test wind turbines at the Askov folk high school from 1891, and trained the first “wind electricians”.',
    why:'La Cour measured the wind like a scientist and showed that farms and villages could make their own power. Denmark still leads the world in wind power.',
-   plant:[1,-1],cable:40,bridges:2,cross:1,spawnMul:1.1,maxColors:3,area:[11,24],stars:[1250,5250,7000],
+   plant:[1,-1],cable:40,bridges:2,cross:1,spawnMul:1.1,maxColors:3,area:[11,24],stars:[1250,4750,7750],
    // open farmland with a small lake and a stream
    water:anyOf((x,y)=>Math.hypot((x+11)/1.4,y-6)<2.4,river([[-11,6],[-4,9],[4,10],[30,12]],1.0))},
   {id:'niagara',name:'Niagara Falls',year:1896,place:'New York, USA',source:'hydro',
    fact:'From 16 November 1896, the Adams Power Plant at Niagara Falls sent AC power to Buffalo, about 30 km away.',
    why:'Niagara proved that alternating current (AC) can carry power far from where it is made. It ended the “war of the currents”: the grids of the world use AC.',
-   plant:[-3,0],cable:45,bridges:4,cross:1,spawnMul:1.15,maxColors:4,area:[11,24],stars:[750,2750,4250],
+   plant:[-3,0],cable:45,bridges:4,cross:1,spawnMul:1.15,maxColors:4,area:[11,24],stars:[750,2000,4750],
    // the Niagara River runs north past the town
    water:river([[-4,-20],[-3,-8],[-1,-2],[1,4],[2,20]],3.2)},
   {id:'obninsk',name:'Obninsk',year:1954,place:'Kaluga region, USSR',source:'nuclear',
    fact:'On 27 June 1954 the Obninsk plant became the first nuclear power station to supply an electricity grid.',
    why:'Obninsk started the nuclear age of electricity: a little fuel makes a lot of power, with no smoke. France now gets most of its electricity this way.',
-   plant:[-6,-3],cable:50,bridges:3,cross:1,spawnMul:1,maxColors:4,area:[11,24],stars:[250,2500,3500],
+   plant:[-6,-3],cable:50,bridges:3,cross:1,spawnMul:1,maxColors:4,area:[11,24],stars:[750,3500,4750],
    // the Protva river runs along the north of the town
    water:river([[-30,-5],[-14,-4],[-6,-6],[2,-5],[10,-7],[30,-6]],2)},
   {id:'dubai',name:'Dubai',year:1961,place:'Deira and Bur Dubai',source:'gas',
    fact:'The Dubai Electricity Company began supplying Deira in 1961. Today, Dubai’s power stations burn natural gas.',
    why:'Dubai grew from a small trading town into a city of millions on power from oil and gas. Its gas plants also turn seawater into drinking water.',
-   plant:[-6,-1],cable:40,bridges:3,cross:1,spawnMul:1,maxColors:4,area:[11,24],stars:[750,10250,11250],
+   plant:[-6,-1],cable:40,bridges:3,cross:1,spawnMul:1,maxColors:4,area:[11,24],stars:[750,10500,11500],
    // the gas pipeline comes in from the west and runs through the town, south of the Creek
    pipe:[[-18,-3],[-7,-2],[-3,2],[4,4],[14,3],[22,-1]],
    // the Gulf coast to the north; the Creek divides Deira from Bur Dubai and ends in a lagoon
@@ -734,7 +736,11 @@ const bestFor=c=>{try{return +localStorage.getItem(BEST_KEY+c.id)||0}catch(e){re
    Stars: three targets for the profit of a run: the most cash the company had, less the money it started with,
    less refunds not spent again (st.refund: erased cable, sold plants). So erase and sell cannot raise the score.
    So a lean network beats a big wasteful one. All cities are open from the start. */
-const ECON={pay:0.25,allLit:1.25,cable:1,bridge:8,cross:10,up:15,upGrow:1.5,upFlat:0,upStep:0,upMax:3,plant:25,plantMul:1.2,first:2,saved:5};
+const ECON={pay:0.25,allLit:1.25,cable:1,bridge:8,cross:10,up:15,upGrow:1.5,upFlat:0,upStep:0,upMax:3,plant:25,plantMul:1.2,first:2,saved:5,
+  // buy land (see 'buy land'): land 'clear' | 'off' (the harness flag); the first purchase costs landK times the next
+  // plant, and each purchase costs landMul times the one before
+  // purchases, at most landRing squares out from the town's edge
+  land:'clear',landK:1,landMul:2,landRing:2};
 // pacing: seconds a powered home takes to fully recover; an unconnected home to go dark; the brownout
 // dimming divisor; and how often homes appear (start, fastest, and how quickly it speeds up)
 const BAL={recover:30,dark:70,brown:40,spawnStart:14,spawnMin:6,spawnRamp:120,
@@ -917,7 +923,7 @@ function freeCell(minD,color){
   const b=st.bounds;
   for(let k=0;k<300;k++){
     const x=rnd(b.x0,b.x1),y=rnd(b.y0,b.y1),i=idx(x,y);
-    if(water[i]||occ[i]||wires[i].length||cross[i]) continue;
+    if(water[i]||occ[i]||wires[i].length||cross[i]||(st.land&&st.land.length&&ownedMap()[i])) continue;
     if(!farFromEntities(x,y,minD)||inPlantZone(x,y)) continue;
     if(underControls(x,y)) continue;
     // a new lot must not be closed in, and must not close in a customer
@@ -1018,6 +1024,58 @@ function inPlantZone(x,y){
 }
 function freeLand(x,y){const i=idx(x,y);return inBounds(x,y)&&!occ[i]&&!water[i]&&!wires[i].length&&!cross[i]}
 const canBuildPlant=(x,y)=>freeLand(x,y)&&!plantRule(x,y);
+/* ---------- buy land: a way out when a full town has no free plant site ----------
+   When the town is at its full size, or has no free plant site for the colour, the player can buy one square of
+   land (the trees go) next to the town, at most ECON.landRing squares out, for a new plant. The land and the plant
+   are one purchase (on a square two out, the square between joins too): the Plant tool (drag or tap) on a square just outside the town shows the price of both.
+   ECON.land='off' turns it off (the balance harness compares with it).
+   The city's rule for plants stays: water for hydro and nuclear, the pipeline for gas, the smoke and safety distance
+   from customers, open land for wind. The rule cannot be bought: it is the city's physics and its people.
+   New customers never arrive on bought land. Each purchase costs ECON.landMul times the one before. */
+let landCache={st:null,n:-1,m:null};
+function ownedMap(){
+  const n=st.land?st.land.length:0;
+  if(landCache.st!==st||landCache.n!==n){const m=new Uint8Array(N);for(const i of st.land||[])m[i]=1;landCache={st,n,m}}
+  return landCache.m;
+}
+const landMode=()=>ECON.land==='clear';
+// the price of the next square of land
+const landCost=()=>Math.round(plantCost()*ECON.landK*Math.pow(ECON.landMul,st.landN||0));
+// is land for sale for a plant of colour c? At the full size of the town, or when the town has no free site for c
+// (in Obninsk the river squares fill with customers before the town has its full size). Cached for one moment.
+let openCache={k:''};
+function landOpen(c=st.plantColor){
+  if(!landMode()||!st||!st.bounds) return false;if(atCap()) return true;
+  const k=[st.t,c,plants.length,houses.length,st.land?st.land.length:0,st.bounds.x0,st.bounds.x1,st.bounds.y0,st.bounds.y1].join();
+  if(openCache.st!==st||openCache.k!==k)openCache={st,k,v:!siteFree(c)};
+  return openCache.v;
+}
+// how many squares (x,y) is out from the town's rectangle (0 inside)
+const ringOf=(x,y)=>{const b=st.bounds;return Math.max(0,b.x0-x,x-b.x1,b.y0-y,y-b.y1)};
+// land for sale on (x,y): {cost, sq: the squares bought, side} or null. The square must be dry and empty.
+function landOffer(x,y,c=st.plantColor){
+  if(!landOpen(c)) return null;
+  if(x<0||y<0||x>=COLS||y>=ROWS||inBounds(x,y)) return null;
+  const i=idx(x,y),d=ringOf(x,y);if(water[i]||occ[i]||d>ECON.landRing) return null;
+  if(nbr4(i).some(j=>inBounds(cx(j),cy(j)))) return {cost:landCost(),sq:[i]};
+  // two squares out: the square between joins too, so that a cable can reach the plant (one purchase)
+  const k=nbr4(i).find(j=>!inBounds(cx(j),cy(j))&&!water[j]&&!occ[j]&&nbr4(j).some(n=>inBounds(cx(n),cy(n))));
+  return k===undefined?null:{cost:landCost(),sq:[i,k]};
+}
+// land for sale on (x,y) where a plant of colour c can stand by the city's rule
+const landSpot=(x,y,c)=>{const o=landOffer(x,y,c);return o&&!plantRule(x,y)?o:null};
+// is there a square of land for sale where a plant can stand? (for the lesson and the bots)
+function anyLandSpot(c=st.plantColor){
+  if(!landOpen(c)) return null;const b=st.bounds,R=ECON.landRing;
+  for(let y=Math.max(0,b.y0-R);y<=Math.min(ROWS-1,b.y1+R);y++)for(let x=Math.max(0,b.x0-R);x<=Math.min(COLS-1,b.x1+R);x++)if(landSpot(x,y,c))return {x,y};
+  return null;
+}
+// the box of the whole town (its rectangle and the land bought outside it), for the camera
+function townBox(){
+  const b=st.bounds;if(!st.land||!st.land.length) return b;
+  const o={...b};for(const i of st.land){const x=cx(i),y=cy(i);o.x0=Math.min(o.x0,x);o.x1=Math.max(o.x1,x);o.y0=Math.min(o.y0,y);o.y1=Math.max(o.y1,y)}
+  return o;
+}
 /* ---------- no locked customers: a cable of its colour can always reach a customer ---------- */
 // A flood from customer h over the squares that a cable of its colour can pass. h is open when the flood reaches
 // LOCK_K squares, a plant of its colour, or a square where a plant can stand. cable=false: only buildings and the
@@ -1179,12 +1237,16 @@ function buyUpgrade(p){
 }
 // buy a new plant on an empty land square, in the color chosen on the tool
 function buyPlant(i){
-  const x=cx(i),y=cy(i);
-  if(!freeLand(x,y)){flashes.push({i,t:0.5});sfx.thud();return false}
+  const x=cx(i),y=cy(i),land=landOffer(x,y);
+  if(!land&&!freeLand(x,y)){flashes.push({i,t:0.5});sfx.thud();return false}
   const why=plantRule(x,y);if(why){flashes.push({i,t:0.5});sfx.thud();notice(why);return false}
-  if(locksHome(x,y,st.plantColor)){flashes.push({i,t:0.5});sfx.thud();notice('A plant here blocks a home: no cable could reach it. Build on another square.');return false}
-  const c=plantCost();if(!spend(c,`A ${TYPES[st.plantColor].name} plant costs`)) return false;
-  // the drop preview showed the price: no float
+  // land outside the town cannot close in a customer: no cable can pass it before the purchase
+  if(!land&&locksHome(x,y,st.plantColor)){flashes.push({i,t:0.5});sfx.thud();notice('A plant here blocks a home: no cable could reach it. Build on another square.');return false}
+  const c=plantCost(),lc=land?land.cost:0;
+  if(!spend(c+lc,land?`This land and a ${TYPES[st.plantColor].name} plant cost`:`A ${TYPES[st.plantColor].name} plant costs`)) return false;
+  // the land joins the town; the drop preview showed the price: no float
+  if(land){st.land=(st.land||[]).concat(land.sq);st.landN=(st.landN||0)+1;st.landPaid=(st.landPaid||0)+lc;
+    (st.landLog=st.landLog||[]).push(st.week);st.wkLand=(st.wkLand||0)+lc;st.wkLandN=(st.wkLandN||0)+1;groundDirty=true}
   st.built++;st.wkPlant=(st.wkPlant||0)+c;st.wkPlantN=(st.wkPlantN||0)+1;
   addEntity('plant',st.plantColor,x,y).paid=c;ensureSupply(st.plantColor);allocate();return true;
 }
@@ -1260,7 +1322,8 @@ function fitBounds(){
   if(bWide!==(a>=1)&&b.x1-b.x0!==b.y1-b.y0){
     // the screen turned: the town turns when everything built fits in the new direction
     const inNb=i=>{const x=cx(i),y=cy(i);return x>=nb.x0&&x<=nb.x1&&y>=nb.y0&&y<=nb.y1};
-    let fits=true;for(let i=0;i<N&&fits;i++)if((occ[i]||wires[i].length)&&!inNb(i))fits=false;
+    // bought land sits next to the old rectangle: a town with bought land keeps its direction
+    let fits=!(st.land&&st.land.length);for(let i=0;i<N&&fits;i++)if((occ[i]||wires[i].length)&&!inNb(i))fits=false;
     if(fits){st.bounds=nb;return}
     // else the town keeps its direction (and grows in it); the camera turns instead
     nb=box(bWide);
@@ -1271,8 +1334,12 @@ function fitBounds(){
 // the screen's short side. -1: take the target at once (a new or resumed run).
 let camTurn=-1;
 new ResizeObserver(resize).observe(stage);resize();
+// the land for sale on screen (its box), while the player uses the Plant tool and the town has no free site:
+// the camera then shows it too, so that it is not at the screen edge (the player's tap starts it)
+let landView=null;
 function updateView(dt){
-  const c=st.cam,b=st.bounds,k=1-Math.pow(0.02,dt);
+  const tb=townBox(),k=1-Math.pow(0.02,dt);
+  const b=landView?{x0:Math.min(tb.x0,landView.x0),y0:Math.min(tb.y0,landView.y0),x1:Math.max(tb.x1,landView.x1),y1:Math.max(tb.y1,landView.y1)}:tb,c=st.cam;
   for(const key of ['x0','y0','x1','y1']) c[key]+=(b[key]-c[key])*k;
   const m=0.8,cw=c.x1-c.x0+1+m*2,ch=c.y1-c.y0+1+m*2;
   const tall=H>W*1.15, bar=document.querySelector('.bar'), dock=document.querySelector('.dock');
@@ -1284,7 +1351,7 @@ function updateView(dt){
     ax=m.x+(ax-m.x)*p;ay=m.y+(ay-m.y)*p;aw=m.w+(aw-m.w)*p;ah=m.h+(ah-m.h)*p;
   }
   // the town's long side runs along the screen's long side: if the bounds do not, the camera turns 90°
-  const turnTo=$('intro').hidden&&b.x1-b.x0!==b.y1-b.y0&&(b.x1-b.x0>b.y1-b.y0)!==(aw>=ah)?1:0;
+  const turnTo=$('intro').hidden&&tb.x1-tb.x0!==tb.y1-tb.y0&&(tb.x1-tb.x0>tb.y1-tb.y0)!==(aw>=ah)?1:0;
   camTurn=camTurn<0?turnTo:camTurn+(turnTo-camTurn)*k;
   const th=camTurn*Math.PI/2,co=Math.cos(th),si=Math.sin(th),bw=co*cw+si*ch,bh=co*ch+si*cw;
   // the ground is seen at an angle, so its depth shows shorter; leave room above for the tallest buildings
@@ -1438,8 +1505,10 @@ function plantDragAt(x,y){
   const r=cv.getBoundingClientRect(),el=document.elementFromPoint(x,y);
   pdrag.x=x;pdrag.y=y;
   pdrag.i=el&&el.closest('.dock,.bar,.overlay,#pcard')?-1:toCell(x-r.left,y-r.top);
-  const i=pdrag.i,ok=i>=0&&inBounds(cx(i),cy(i))&&freeLand(cx(i),cy(i)),rule=ok&&plantRule(cx(i),cy(i));
-  pdrag.why=i<0?'':!ok?'Can\u2019t build here':rule?shortRule(rule):!plantSpot(cx(i),cy(i),pdrag.color)?'Blocks a home':st.money<plantCost()?'Not enough money \u00b7 '+fmt$(plantCost()):'';
+  const i=pdrag.i,land=i>=0?landOffer(cx(i),cy(i),pdrag.color):null,ok=i>=0&&(!!land||inBounds(cx(i),cy(i))&&freeLand(cx(i),cy(i))),rule=ok&&plantRule(cx(i),cy(i));
+  // land for sale: the price of the land and the plant together
+  const cost=plantCost()+(land?land.cost:0);pdrag.land=land&&!rule?land:null;
+  pdrag.why=i<0?'':!ok?'Can\u2019t build here':rule?shortRule(rule):!land&&!plantSpot(cx(i),cy(i),pdrag.color)?'Blocks a home':st.money<cost?'Not enough money \u00b7 '+fmt$(cost):'';
   pdrag.ok=i>=0&&!pdrag.why;
 }
 function endPlantDrag(drop){
@@ -1648,8 +1717,13 @@ const LESSONS=[
    text:()=>'Rings mark a customer that goes dark. If one goes fully dark, the run ends.'},
   {id:'short',when:()=>{const c=shortOf(),p=c>=0&&fixPlant(c);return !!p&&{map:p}},done:()=>shortOf()<0,
    text:at=>`${cap1(COLOR_NAMES[at.map.color])} needs more pips than its plants have. Hold a plant to add 2 pips (${fmt$(upCost(at.map))}).`},
-  {id:'max',when:()=>{const c=shortOf();return c>=0&&learned.has('short')&&plants.filter(p=>p.color===c).every(atMax)&&{tool:'tPlant',color:c}},
+  {id:'max',when:()=>{const c=shortOf();return c>=0&&learned.has('short')&&plants.filter(p=>p.color===c).every(atMax)&&!!anySite(c)&&{tool:'tPlant',color:c}},
    text:at=>`${cap1(COLOR_NAMES[at.color])} plants have all ${ECON.upMax} upgrades. Drag the Plant tile onto the map to build one more.`},
+  // no free plant site and the colour is short: land for sale at the edge, near a dim customer of that colour
+  {id:'land',when:()=>{const c=shortOf();if(c<0||!plants.filter(p=>p.color===c).every(atMax)||anySite(c))return false;
+     const sq=landNearest(houses.find(h=>h.color===c&&!h.powered)||plants.find(p=>p.color===c));return !!sq&&{map:{x:sq.x,y:sq.y,color:c},tool:'tPlant'}},
+   done:()=>shortOf()<0,
+   text:()=>`No free land for a plant. Drag the Plant tile to the town edge to buy land (${fmt$(landCost())}) for it.`},
   {id:'week',when:()=>st.stmtNew&&st.lastW&&{},done:()=>!st.stmtNew,
    text:()=>(st.lastW.wk===1?'Week 1 is over, and the bills start now.':`Week ${st.lastW.wk} is over.`)+' Tap the chip at the top for the weekly statement.'},
   {id:'erase',when:()=>{const d=deadAt&&wallMs()-deadAt>=5000&&deadEnd();return !!d&&{map:d,tool:'tErase'}},
@@ -1708,6 +1782,16 @@ function checkLessons(force){
     const at=L.when();if(!at) continue;
     showLesson(L.id,L.text(at),at,L.done&&(()=>L.done(at)));return;
   }
+}
+// a free plant site of colour c in the town, or null
+function anySite(c){const b=st.bounds;for(let y=b.y0;y<=b.y1;y++)for(let x=b.x0;x<=b.x1;x++)if(plantSpot(x,y,c))return {x,y};
+  for(const i of st.land||[])if(plantSpot(cx(i),cy(i),c))return {x:cx(i),y:cy(i)};return null}
+// the square of land for sale (where a plant can stand) nearest to e, or null
+function landNearest(e){
+  if(!e||!landOpen(e.color)) return null;const b=st.bounds,R=ECON.landRing;let best=null,bd=1e9;
+  for(let y=Math.max(0,b.y0-R);y<=Math.min(ROWS-1,b.y1+R);y++)for(let x=Math.max(0,b.x0-R);x<=Math.min(COLS-1,b.x1+R);x++){
+    if(inRect(x,y))continue;const d=Math.abs(x-e.x)+Math.abs(y-e.y);if(d<bd&&landSpot(x,y,e.color)){bd=d;best={x,y}}}
+  return best;
 }
 // the city's building rule, and the fuel price where plants burn fuel: the first time the player picks up a plant there
 function learnRule(){
@@ -1771,7 +1855,7 @@ function statementAction(W){
   if(W.cash<0){
     if(W.bill>W.inc){const b=W.bills,big=[['cable',b.cable],['plants',b.plants],['fuel',b.fuel]].sort((x,y)=>y[1]-x[1])[0];
       return `<b>Why:</b> the bills (${nb$(W.bill)}) were more than the pay. Biggest bill: ${big[0]}, ${nb$(big[1])}.`}
-    const parts=[];if(W.nUp)parts.push(`${pl(W.nUp,'upgrade')} ${nb$(W.up)}`);if(W.nPlant)parts.push(`${pl(W.nPlant,'new plant')} ${nb$(W.plant)}`);if(W.cable>=1)parts.push(`cable ${nb$(W.cable)}`);
+    const parts=[];if(W.nUp)parts.push(`${pl(W.nUp,'upgrade')} ${nb$(W.up)}`);if(W.nPlant)parts.push(`${pl(W.nPlant,'new plant')} ${nb$(W.plant)}`);if(W.nLand)parts.push(`land ${nb$(W.land)}`);if(W.cable>=1)parts.push(`cable ${nb$(W.cable)}`);
     return `<b>Why:</b> building cost more than the week earned${parts.length?': '+parts.join(', '):''}. The new pips and cable pay it back in the next weeks.`;
   }
   for(let c=0;c<st.colors;c++){const n=demOf(c)-capOf(c);if(n>0){const p=fixPlant(c);return `<b>${cap1(COLOR_NAMES[c])} is ${pl(n,'pip')} short.</b> Its customers dim and pay less.${p?` +2 pips cost ${nb$(upCost(p))}.`:` Its plants are at the max: build a new plant (${nb$(plantCost())}).`}`}}
@@ -1824,8 +1908,8 @@ function weekEnd(){
   const income=st.weekIn||0;st.weekIn=0;
   // the change in cash this week; building is what is left: income − bills + refunds − change
   const ref=Math.round(st.wkRefund||0),cash=Math.round(st.money-(st.wkCash0??st.money)),build=Math.max(0,Math.round(income-bill.total+ref-cash));
-  const W={wk:st.week,inc:Math.round(income),bill:bill.total,bills:bill,build,ref,cash,up:st.wkUp||0,nUp:st.wkUpN||0,plant:st.wkPlant||0,nPlant:st.wkPlantN||0,cable:st.wkCable||0};
-  st.wkCash0=st.money;st.wkUp=st.wkUpN=st.wkPlant=st.wkPlantN=st.wkCable=st.wkSpend=st.wkRefund=0;
+  const W={wk:st.week,inc:Math.round(income),bill:bill.total,bills:bill,build,ref,cash,up:st.wkUp||0,nUp:st.wkUpN||0,plant:st.wkPlant||0,nPlant:st.wkPlantN||0,land:st.wkLand||0,nLand:st.wkLandN||0,cable:st.wkCable||0};
+  st.wkCash0=st.money;st.wkUp=st.wkUpN=st.wkPlant=st.wkPlantN=st.wkLand=st.wkLandN=st.wkCable=st.wkSpend=st.wkRefund=0;
   st.bestWeek=Math.max(st.bestWeek??-1e9,cash);
   st.week++;st.weekT=0;sfx.week();
   fitBounds();
@@ -2612,7 +2696,14 @@ function pipeNear(x,z){const P=city().pipe;for(let k=0;k<P.length-1;k++){const [
 // colours: survey paper inside the town, fog outside it, a darker bed under the water; repainted as the town grows
 function paintTerrain(){
   const c=st.cam,bg=new T3.Color(theme.bg),fog=new T3.Color(theme.fog).lerp(new T3.Color(theme.muted),theme.glow?.04:.1),we=new T3.Color(theme.waterEdge),mu=new T3.Color(theme.muted);
-  const out=(x,z)=>{const dx=Math.max(c.x0-.15-x,x-(c.x1+1.15),0),dz=Math.max(c.y0-.15-z,z-(c.y1+1.15),0);return ss(0,1.4,Math.hypot(dx,dz))};
+  const b0=st.bounds,own=st.land&&st.land.length?ownedMap():null;
+  // the town's rectangle eases with the camera; bought land squares are paper too
+  const rectOut=(x,z)=>{const dx=Math.max(c.x0-.15-x,x-(c.x1+1.15),0),dz=Math.max(c.y0-.15-z,z-(c.y1+1.15),0);return ss(0,1.4,Math.hypot(dx,dz))};
+  const inC=(x,z)=>x>=b0.x0&&x<=b0.x1&&z>=b0.y0&&z<=b0.y1;
+  const out=!own?rectOut:(x,z)=>{let o=rectOut(x,z);if(o<=0)return 0;const X=Math.floor(x),Z=Math.floor(z);
+    for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){const u=X+dx,v=Z+dz;if(u<0||v<0||u>=COLS||v>=ROWS||!own[idx(u,v)]||inC(u,v))continue;
+      const ex=Math.max(u-.15-x,x-(u+1.15),0),ez=Math.max(v-.15-z,z-(v+1.15),0);o=Math.min(o,ss(0,1.4,Math.hypot(ex,ez)))}
+    return o};
   const col=terrainGeo.attributes.color;
   for(let j=0;j<GH;j++)for(let i=0;i<GW;i++){const k=j*GW+i,x=-MARGIN+i/RES,z=-MARGIN+j/RES;
     cA.copy(bg);if(tW[k]>0)cA.lerp(we,Math.min(1,tW[k]*1.3));cA.lerp(fog,.72*out(x,z));col.setXYZ(k,cA.r,cA.g,cA.b)}
@@ -2624,9 +2715,9 @@ function paintTerrain(){
   for(let i=0;i<N;i++)if(!water[i]&&inBounds(cx(i),cy(i))){M4.makeTranslation(cx(i)+.5,cellH[i]+.006,cy(i)+.5);dotsM.setMatrixAt(n++,M4)}
   dotsM.count=n;dotsM.instanceMatrix.needsUpdate=true;dotsM.material.color.set(theme.line);
   const b=st.bounds,Q=new T3.Quaternion(),S=new T3.Vector3(),P3=new T3.Vector3(),Y=new T3.Vector3(0,1,0);
-  treePos.forEach((t,k)=>{const inside=t.x>b.x0-.6&&t.x<b.x1+1.6&&t.z>b.y0-.6&&t.z<b.y1+1.6,s=inside?0:t.s;Q.setFromAxisAngle(Y,t.r);
+  treePos.forEach((t,k)=>{const inside=(t.x>b.x0-.6&&t.x<b.x1+1.6&&t.z>b.y0-.6&&t.z<b.y1+1.6)||(own&&[[0,0],[-.6,0],[.6,0],[0,-.6],[0,.6]].some(([u,v])=>{const X=Math.floor(t.x+u),Z=Math.floor(t.z+v);return X>=0&&Z>=0&&X<COLS&&Z<ROWS&&own[idx(X,Z)]})),s=inside?0:t.s;Q.setFromAxisAngle(Y,t.r);
     S.set(s,s,s);P3.set(t.x,t.y+.39*s,t.z);M4.compose(P3,Q,S);treeTop.setMatrixAt(k,M4);P3.set(t.x,t.y+.08*s,t.z);M4.compose(P3,Q,S);treeTrunk.setMatrixAt(k,M4)});
-  treeTop.instanceMatrix.needsUpdate=treeTrunk.instanceMatrix.needsUpdate=true;
+  treeTop.instanceMatrix.needsUpdate=treeTrunk.instanceMatrix.needsUpdate=true;treeHid={i:-1,k:[]};// the ghost hides them again
   waterMesh.material.color.set(theme.water);
 }
 
@@ -2865,6 +2956,8 @@ function houseView(h){
 const spotGeo=G('spot',()=>flatShape(.8)),frameGeo=G('frame',()=>flatShape(.86,.74));
 const spotMat=new T3.MeshBasicMaterial({transparent:true,depthWrite:false});
 const spots=new T3.InstancedMesh(spotGeo,spotMat,N);spots.count=0;spots.frustumCulled=false;world.add(spots);
+const landMat=new T3.MeshBasicMaterial({transparent:true,depthWrite:false});
+const landSpots=new T3.InstancedMesh(frameGeo,landMat,400);landSpots.count=0;landSpots.frustumCulled=false;world.add(landSpots);
 const hoverM=new T3.Mesh(frameGeo,new T3.MeshBasicMaterial({transparent:true,depthWrite:false}));hoverM.visible=false;world.add(hoverM);
 const flashPool=[];
 const ripplePool=new Map(),ringGeo=G('ring',()=>{const g=new T3.RingGeometry(.92,1,48);g.rotateX(-Math.PI/2);return g});
@@ -2911,10 +3004,20 @@ let holdF=-1;
 const ghostG=new T3.Group();ghostG.visible=false;world.add(ghostG);
 const ghostF=new T3.Mesh(G('gframe',()=>flatShape(.92,.72)),new T3.MeshBasicMaterial({transparent:true,depthWrite:false}));ghostF.visible=false;world.add(ghostF);
 let ghostKey='';
+// the trees on and around square i (outside the town) step aside while the plant ghost is there; -1 brings them back
+let treeHid={i:-1,k:[]};
+function hideTreesNear(i){
+  if(i===treeHid.i) return;const M4=new T3.Matrix4(),Z=new T3.Matrix4().makeScale(0,0,0);
+  for(const [k,a,b] of treeHid.k){treeTop.setMatrixAt(k,a);treeTrunk.setMatrixAt(k,b)}
+  treeHid={i,k:[]};
+  if(i>=0){const X=cx(i)+.5,Y=cy(i)+.5;treePos.forEach((t,k)=>{if(Math.abs(t.x-X)<1.4&&Math.abs(t.z-Y)<1.4){
+    const a=new T3.Matrix4(),b=new T3.Matrix4();treeTop.getMatrixAt(k,a);treeTrunk.getMatrixAt(k,b);treeHid.k.push([k,a,b]);treeTop.setMatrixAt(k,Z);treeTrunk.setMatrixAt(k,Z)}})}
+  treeTop.instanceMatrix.needsUpdate=treeTrunk.instanceMatrix.needsUpdate=true;
+}
 function syncGhost(pd){
   const i=pd?pd.i:-1;
   ghostG.visible=ghostF.visible=false;
-  if(i<0||st.paused) return;
+  if(i<0||st.paused){hideTreesNear(-1);return}
   const src=city().source,key=src+':'+pd.color+':'+theme.ink;
   if(key!==ghostKey){
     ghostKey=key;for(const ch of [...ghostG.children]){ghostG.remove(ch);ch.traverse(o=>{if(o.material&&o.material.userData.ghost)o.material.dispose()})}
@@ -2923,7 +3026,7 @@ function syncGhost(pd){
     m.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.transparent=true;o.material.depthWrite=false;o.material.userData.ghost=true;o.material.userData.base=o.material.opacity;o.castShadow=false}});
     ghostG.add(m);
   }
-  const a=pd.ok?.62:.34;
+  const a=pd.ok?.82:.4;hideTreesNear(inBounds(cx(i),cy(i))?-1:i);
   ghostG.traverse(o=>{if(o.isMesh)o.material.opacity=a*(o.material.userData.base??1)});
   ghostG.position.set(cx(i)+.5,cellH[i],cy(i)+.5);ghostG.visible=true;
   ghostF.material.color.set(pd.ok?theme.nets[3]:theme.danger);ghostF.material.opacity=pd.ok?.95:1;
@@ -2934,7 +3037,7 @@ function sync3D(now){
   // terrain follows the city; the paper repaints as the town grows
   let ws=0;for(let i=0;i<N;i++)if(water[i])ws=(ws+i*7+1)|0;
   const tk=cityI+':'+ws;if(tk!==terrainKey){terrainKey=tk;buildTerrain()}
-  const c=st.cam,gk=[c.x0,c.y0,c.x1,c.y1].map(v=>v.toFixed(2)).join()+[st.bounds.x0,st.bounds.x1,st.bounds.y0,st.bounds.y1].join();
+  const c=st.cam,gk=[c.x0,c.y0,c.x1,c.y1].map(v=>v.toFixed(2)).join()+[st.bounds.x0,st.bounds.x1,st.bounds.y0,st.bounds.y1].join()+':'+(st.land?st.land.length:0);
   if(gk!==groundKey||groundDirty){groundKey=gk;groundDirty=false;paintTerrain()}
   // the blackout spreads out from the home that went dark
   const overEl=st.over&&st.overAt?(now-st.overAt)/1000:-1,waveR=overEl<0?-1:overEl*14;
@@ -3000,10 +3103,20 @@ function sync3D(now){
     for(let y=Math.ceil(c.y0);y<=c.y1;y++)for(let x=Math.ceil(c.x0);x<=c.x1;x++)if(plantSpot(x,y,pd?pd.color:st.plantColor)){M4.makeTranslation(x+.5,cellH[idx(x,y)]+.015,y+.5);spots.setMatrixAt(sc++,M4)}
   }
   spots.count=sc;spots.instanceMatrix.needsUpdate=true;
+  // land for sale where a plant can stand: a frame in the plant's colour
+  let lc=0,lv=null;
+  if((st.mode==='plant'||pd)&&!st.paused&&landOpen(pd?pd.color:st.plantColor)){const b=st.bounds,R=ECON.landRing,M4=new T3.Matrix4();
+    landMat.color.set(theme.nets[pd?pd.color:st.plantColor]);landMat.opacity=(theme.glow?.55:.8)+.1*Math.sin(now/300);
+    for(let y=Math.max(0,b.y0-R);y<=Math.min(ROWS-1,b.y1+R);y++)for(let x=Math.max(0,b.x0-R);x<=Math.min(COLS-1,b.x1+R);x++)
+      if(!inRect(x,y)&&landSpot(x,y,pd?pd.color:st.plantColor)&&lc<400){M4.makeTranslation(x+.5,cellH[idx(x,y)]+.02,y+.5);landSpots.setMatrixAt(lc++,M4);
+        lv=lv?{x0:Math.min(lv.x0,x),y0:Math.min(lv.y0,y),x1:Math.max(lv.x1,x),y1:Math.max(lv.y1,y)}:{x0:x,y0:y,x1:x,y1:y}}
+    if(lv&&anySite(pd?pd.color:st.plantColor))lv=null}
+  landView=lv;
+  landSpots.count=lc;landSpots.instanceMatrix.needsUpdate=true;
   // hover
   hoverM.visible=false;
   syncGhost(pd);
-  if(hover>=0&&!st.paused&&!pd&&inBounds(cx(hover),cy(hover))){
+  if(hover>=0&&!st.paused&&!pd&&(inBounds(cx(hover),cy(hover))||st.mode==='plant'&&landSpot(cx(hover),cy(hover)))){
     const bad=st.mode==='plant'&&freeLand(cx(hover),cy(hover))&&plantRule(cx(hover),cy(hover));
     hoverM.visible=true;hoverM.position.set(cx(hover)+.5,cellH[hover]+.025,cy(hover)+.5);hoverM.material.color.set(bad?theme.danger:theme.muted);hoverM.material.opacity=bad?1:.55;
   }
@@ -3058,12 +3171,17 @@ function overlay2D(now){
       else bubble(sx,sy,[[[`Upgrade ${k+1} of ${ECON.upMax} · +2 pips · ${fmt$(stepCost(k))}`,ink]],[[`−$${2*UPKEEP.pip}/wk · `+(k+1>=ECON.upMax?'the last one':`next one ${fmt$(stepCost(k+1))}`)]]])}}
   // a plant dragged from the dock: its price, its upkeep, and what its pips light; or why a release there does nothing
   if(pdrag&&pdrag.on&&pdrag.i>=0&&!st.paused){const i=pdrag.i,[sx,sy0]=worldToScreen(cx(i)+.5,cy(i)+.5,1.1),sy=sy0-(pdrag.touch?34:6);
-    if(pdrag.why) bubble(sx,sy,[[[pdrag.why,bad]]]);
+    if(pdrag.why) bubble(sx,sy,pdrag.land&&/money/.test(pdrag.why)?[[[pdrag.why,bad]],[[`Land ${fmt$(pdrag.land.cost)} + plant ${fmt$(plantCost())}`]]]:[[[pdrag.why,bad]]]);
     else{const c=pdrag.color,T=TYPES[c],up=newPlantUpkeep(c),pips=basePips(c),w=Math.max(0,demOf(c)-capOf(c)),
       n=houses.filter(h=>h.color===c&&!h.powered).length,gain=Math.min(w,pips)*pipWeek(c);
-      bubble(sx,sy,[[[`−${fmt$(plantCost())} now · −$${up}/wk`,ink]],
+      const L0=pdrag.land?[[`Buy land ${fmt$(pdrag.land.cost)}`+(pdrag.land.sq.length>1?` (${pdrag.land.sq.length} squares)`:'')+` + plant ${fmt$(plantCost())}`,ink]]:null;
+      bubble(sx,sy,[...(L0?[L0]:[]),[[`−${fmt$(plantCost()+(pdrag.land?pdrag.land.cost:0))} now · −$${up}/wk`,L0?theme.muted:ink]],
         w>0&&n>0?[[`+${pips} pips · `],[`${n} ${n===1?T.one:T.name.toLowerCase()} wait${n===1?'s':''}: +${fmt$(gain)}/wk`,ok]]
           :[[`+${pips} pips · `],[`no ${T.one} waits: −$${up}/wk`,bad]]])}}
+  // the Plant tool on land for sale (tap mode): the price of the land and the plant
+  if(st.mode==='plant'&&!(pdrag&&pdrag.on)&&hover>=0&&!st.paused){const o=landSpot(cx(hover),cy(hover));
+    if(o){const [sx,sy]=worldToScreen(cx(hover)+.5,cy(hover)+.5,1.1),t=plantCost()+o.cost;
+      bubble(sx,sy,[[[`Buy land ${fmt$(o.cost)} + plant ${fmt$(plantCost())}`,st.money<t?bad:ink]],[[st.money<t?`Not enough money · ${fmt$(t)}`:'Tap to buy both',st.money<t?bad:theme.muted]]])}}
   // while a cable is drawn: what it cost now, what it adds to the bills, and what it lights
   if(drag&&drag.spent>0&&drag.last>=0){const [sx,sy]=worldToScreen(cx(drag.last)+.5,cy(drag.last)+.5,1.1),T=TYPES[drag.c];
     const wk=Math.max(0,upkeep().cable-drag.upkeep0),lit=houses.filter(h=>h.powered&&!drag.lit0.has(h)).length,gain=(incomeRate()-drag.inc0)*WEEK;
@@ -3165,9 +3283,17 @@ function joinNet(p,h){
   allocate();
 }
 // a new plant near customer h, joined to its network when h has one: for a network whose plants are all at the max
+// With no site near h, it buys land for sale at the town edge when LANDBOT says so (the balance bots change LANDBOT).
+// The menu's player buys land only when the town has no free site for that colour at all.
+let LANDBOT={ok:(h,cost)=>st.money>=cost+5&&!siteFree(h.color),pick:h=>landNearest(h)};
+// a free plant site of colour c anywhere in the town (no cache: the bots change the town faster than the cache)
+function siteFree(c){const b=st.bounds;for(let y=b.y0;y<=b.y1;y++)for(let x=b.x0;x<=b.x1;x++)if(canBuildPlant(x,y)&&!locksHome(x,y,c))return true;
+  for(const i of st.land||[])if(canBuildPlant(cx(i),cy(i))&&!locksHome(cx(i),cy(i),c))return true;return false}
 function plantNear(h){
   if(st.money<plantCost()+5)return false;
-  const sq=landNear(h,6);if(!sq)return false;
+  let sq=landNear(h,6);
+  if(!sq&&landMode()){const o=LANDBOT.pick(h),lo=o&&landOffer(o.x,o.y,h.color);if(lo&&LANDBOT.ok(h,plantCost()+lo.cost))sq=o}
+  if(!sq)return false;
   const pc=st.plantColor;st.plantColor=h.color;const ok=buyPlant(idx(sq.x,sq.y));st.plantColor=pc;
   if(ok&&h.share>0)joinNet(occ[idx(sq.x,sq.y)],h);
   return ok;
