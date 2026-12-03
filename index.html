@@ -1,41 +1,50 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Wattsville 3D</title><meta name="claude:viewport-fit-sides" content="cover"><link rel="stylesheet" href="fonts/fonts.css"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Wattsville 3D</title><meta name="theme-color" content="#dde3dd" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#bcc1bc" media="(prefers-color-scheme: dark)"><meta name="claude:viewport-fit-sides" content="cover"><link rel="stylesheet" href="fonts/fonts.css"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#dde3dd;color:#141413}@media (prefers-color-scheme:dark){body{background:#bcc1bc}}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <style>
 /* Layout: one-screen game. Thin status bar on top, the survey-map canvas fills the middle, tool tray at the bottom. */
 :root{
   --bg:#e9ede8;        /* survey paper */
   --surface:#f6f8f4;
   --ink:#1d2a2c;
-  --muted:#5f6e6c;
+  --muted:#586664;     /* 4.6:1 on --fog (WCAG AA) */
   --line:#c9d2cc;
   --fog:#dde3dd;
   --water:#b7d3df;
   --water-edge:#9cc0d0;
   --plank:#a88b63;
+  --tree:#c4d0bd;
   --danger:#b4533f;
+  /* text colours for money: a loss and a gain, dark enough for 4.5:1 on --surface and on their own chip */
+  --neg:#893f30;
+  --pos:#3d5c45;
   /* muted network colors: the same four hues, less saturated, still far apart in hue and lightness */
   --net-a:#b98840;     /* amber network */
   --net-b:#557aa8;     /* blue: factories, 380 V */
   --net-c:#a65a78;     /* magenta network */
   --net-d:#5b8a68;     /* green: charging stations */
-  --glow:0;
   --font-display:"Chakra Petch","Arial Narrow",system-ui,sans-serif;
   --font-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
   --font-mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
 }
+/* One light palette. In dark mode the same palette is dimmed by 15% (each colour × 0.85), as if the screen were
+   turned down: no second theme to keep up. The text colours (--ink, --muted, --neg, --pos) are darker still, so
+   the HUD text keeps WCAG AA (4.5:1) on the dimmed panels and fog. The lit windows and the halo of a lit home do
+   not dim, so they stand out a little more. Keep the hex values in step with the meta theme-color in the head. */
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
-    --bg:#0e1417; --surface:#162026; --ink:#e4ece9; --muted:#8c9c99; --line:#25333a; --fog:#121a1e;
-    --water:#173748; --water-edge:#1f4a5f; --plank:#7a6447; --danger:#de7a63;
-    --net-a:#d8ab66; --net-b:#86a5cc; --net-c:#c88aa3; --net-d:#87b493; --glow:1; color-scheme:dark;
+    --bg:#c6c9c5; --surface:#d1d3cf; --ink:#192425; --muted:#444f4e; --line:#abb2ad; --fog:#bcc1bc;
+    --water:#9cb3be; --water-edge:#85a3b1; --plank:#8f7654; --tree:#a7b1a1; --danger:#994736; --neg:#673024; --pos:#2d4534;
+    --net-a:#9d7436; --net-b:#48688f; --net-c:#8d4c66; --net-d:#4d7558;
   }
 }
-:root[data-theme="dark"]{
-  --bg:#0e1417; --surface:#162026; --ink:#e4ece9; --muted:#8c9c99; --line:#25333a; --fog:#121a1e;
-  --water:#173748; --water-edge:#1f4a5f; --plank:#7a6447; --danger:#de7a63;
-  --net-a:#d8ab66; --net-b:#86a5cc; --net-c:#c88aa3; --net-d:#87b493; --glow:1; color-scheme:dark;
+/* the same, forced by the test hooks (#dim) */
+:root[data-theme="dim"]{
+  --bg:#c6c9c5; --surface:#d1d3cf; --ink:#192425; --muted:#444f4e; --line:#abb2ad; --fog:#bcc1bc;
+  --water:#9cb3be; --water-edge:#85a3b1; --plank:#8f7654; --tree:#a7b1a1; --danger:#994736; --neg:#673024; --pos:#2d4534;
+  --net-a:#9d7436; --net-b:#48688f; --net-c:#8d4c66; --net-d:#4d7558;
 }
 [hidden]{display:none!important}
 html,body{height:100%}
+html{background:var(--fog)}
 body{background:var(--fog);color:var(--ink);font-family:var(--font-body);overflow:hidden;margin:0}
 .panel{background:color-mix(in srgb,var(--surface) 86%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.08)}
 .bar,.tray{position:fixed;left:0;right:0;z-index:5;display:flex;gap:8px;flex-wrap:wrap;align-items:center;pointer-events:none;box-sizing:border-box;
@@ -81,7 +90,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .tray .tool[aria-pressed="true"]{background:var(--ink)}
 .tray .tool{gap:6px;min-width:34px;justify-content:center}
 .tool .ti{width:18px;height:18px;flex:none}
-.tray .tool.poor .n{color:var(--danger);opacity:1}
+.tray .tool.poor .n{color:var(--neg);opacity:1}
 .legend{gap:10px}
 /* map-label HUD: no boxes, a soft fade at the screen edge keeps it readable */
 .bar{background:linear-gradient(to bottom,color-mix(in srgb,var(--fog) 92%,transparent) 0%,color-mix(in srgb,var(--fog) 60%,transparent) 60%,transparent 100%);padding-bottom:22px}
@@ -94,11 +103,11 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .bar.brkopen{z-index:7}
 .nb{white-space:nowrap}
 .netchip{display:inline-flex;align-items:center;gap:4px;padding:3px 8px 3px 9px;border-radius:999px;font-family:var(--font-mono);font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.2;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;
-  background:color-mix(in srgb,var(--net-d) 22%,transparent);color:var(--net-d);border:1px solid color-mix(in srgb,var(--net-d) 55%,transparent);vertical-align:3px}
+  background:color-mix(in srgb,var(--net-d) 22%,transparent);color:var(--pos);border:1px solid color-mix(in srgb,var(--net-d) 55%,transparent);vertical-align:3px}
 .netchip small{font-size:11px;font-weight:500;opacity:.85}
 .netchip .car{font-size:9px;opacity:.8;margin-left:1px}
 /* warn: the profit is above zero, but most customers are dim or one is half dark: that pay will not last */
-.netchip.loss,.netchip.warn{background:color-mix(in srgb,var(--danger) 18%,transparent);color:var(--danger);border-color:color-mix(in srgb,var(--danger) 55%,transparent)}
+.netchip.loss,.netchip.warn{background:color-mix(in srgb,var(--danger) 18%,transparent);color:var(--neg);border-color:color-mix(in srgb,var(--danger) 55%,transparent)}
 .netchip.flash{animation:chipFlash .35s ease-out}
 .netchip:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 @keyframes chipFlash{from{transform:scale(1.12)}}
@@ -117,7 +126,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .brk h4{margin:0 0 8px;font-size:12px;font-weight:600;color:var(--ink);letter-spacing:.02em}
 .brk .r{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:baseline;padding:2px 0}
 .brk .r b{font-family:var(--font-mono);font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
-.brk .r b.neg,.brk .dim{color:var(--danger)} .brk .r b.pos{color:var(--net-d)}
+.brk .r b.neg,.brk .dim{color:var(--neg)} .brk .r b.pos{color:var(--pos)}
 .brk .r small{grid-column:1/-1;font-size:11px;margin-top:-2px}
 .brk .sep{border-top:1px solid var(--line);margin:6px 0}
 .brk .tot b{font-size:14px}.brk .tot span{color:var(--ink);font-weight:600}
@@ -137,7 +146,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 @media (min-width:900px){.stmt{left:auto;right:max(16px,env(safe-area-inset-right,0px));transform:none;top:calc(64px + env(safe-area-inset-top,0px));animation-name:alertIn}}
 @keyframes stmtIn{from{opacity:0;transform:translate(-50%,-6px)}}
 .stmt .hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px;color:var(--ink);font-weight:600;font-size:13px}
-.stmt .hd b{font-family:var(--font-mono);font-size:17px;font-weight:600;color:var(--net-d);white-space:nowrap}.stmt.loss .hd b{color:var(--danger)}
+.stmt .hd b{font-family:var(--font-mono);font-size:17px;font-weight:600;color:var(--pos);white-space:nowrap}.stmt.loss .hd b{color:var(--neg)}
 .stmt .split{display:flex;height:8px;border-radius:4px;overflow:hidden;margin:8px 0 5px;gap:2px}
 .stmt .split i{display:block;background:var(--net-d);min-width:2px}.stmt .split i.b{background:var(--danger)}.stmt .split i.c{background:var(--net-c)}
 .stmt .lg{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;font-family:var(--font-mono);font-size:11.5px;color:var(--ink)}
@@ -145,7 +154,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .stmt p{margin:7px 0 0}.stmt p b{color:var(--ink);font-weight:600}
 .stmt .tip{margin-top:7px;padding:6px 9px}
 .stmt .kp{display:block;margin-top:6px;font-size:10.5px;text-align:right;opacity:.8}
-.money.debt{color:var(--danger)}
+.money.debt{color:var(--neg)}
 .money{font-family:var(--font-mono);font-size:22px;font-weight:500;font-variant-numeric:tabular-nums;letter-spacing:-.01em;line-height:1}
 .hud .stars{font-size:12px}
 .hud-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-family:var(--font-mono);font-size:12px;font-variant-numeric:tabular-nums}
@@ -173,12 +182,12 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .dock .tool.pulse{animation:tilePulse .9s ease-in-out 4}
 @keyframes tilePulse{50%{transform:scale(1.08);box-shadow:inset 0 0 0 3px var(--tc)}}
 body.pdragging,body.pdragging *{cursor:grabbing!important}
-.dock .tool.poor .n{color:var(--danger);opacity:1;font-weight:600}
+.dock .tool.poor .n{color:var(--neg);opacity:1;font-weight:600}
 .legend{flex-wrap:wrap;row-gap:4px}
 .legend .lg{display:flex;align-items:center;gap:4px;white-space:nowrap}
 .legend .lg svg{width:13px;height:13px;color:inherit}
 .legend .lg b{font-weight:500;color:var(--ink)}
-.legend .lg.short b{color:var(--danger)}
+.legend .lg.short b{color:var(--neg)}
 @keyframes shortPop{from{transform:scale(.3);opacity:0}}
 /* a strong badge on one line; it pops only when its number changes */
 .legend .lg i{font-style:normal;font-family:var(--font-body);font-size:10.5px;font-weight:700;line-height:1.45;color:#fff;background:var(--danger);border-radius:4px;padding:0 5px;margin-left:2px;white-space:nowrap}
@@ -243,7 +252,7 @@ body.pdragging,body.pdragging *{cursor:grabbing!important}
   background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px 14px;box-shadow:0 8px 28px rgba(0,0,0,.18)}
 .pcard:not([hidden]){animation:toastIn .3s cubic-bezier(.2,.9,.3,1.25)}
 .pcard p{margin:6px 0 0;font-family:var(--font-mono);font-weight:500;font-size:12px;font-variant-numeric:tabular-nums}
-.pcard p.loss b{color:var(--danger)}.pcard p .mu{color:var(--muted);font-weight:400}.pcard p b{font-weight:600}
+.pcard p.loss b{color:var(--neg)}.pcard p .mu{color:var(--muted);font-weight:400}.pcard p b{font-weight:600}
 .pcard p{line-height:1.5}
 .pcard button:disabled{opacity:.5;cursor:default}
 .pchead{display:flex;align-items:center;gap:8px}.pchead b{flex:1;font-size:14px}
@@ -650,7 +659,7 @@ function setMuted(m){
 function readTheme(){
   const cs=getComputedStyle(document.documentElement);
   const g=n=>cs.getPropertyValue(n).trim();
-  theme={bg:g('--bg'),surface:g('--surface'),ink:g('--ink'),muted:g('--muted'),line:g('--line'),fog:g('--fog'),water:g('--water'),waterEdge:g('--water-edge'),plank:g('--plank'),danger:g('--danger'),glow:g('--glow')==='1',nets:NET_VARS.map(g)};
+  theme={bg:g('--bg'),surface:g('--surface'),ink:g('--ink'),muted:g('--muted'),line:g('--line'),fog:g('--fog'),water:g('--water'),waterEdge:g('--water-edge'),plank:g('--plank'),danger:g('--danger'),tree:g('--tree'),nets:NET_VARS.map(g)};
   if(onTheme)onTheme();
 }
 readTheme();
@@ -1889,7 +1898,7 @@ function showStatement(W,kept){
   el.className='stmt'+(loss?' loss':'');el.dataset.kept=kept?'1':'';
   el.innerHTML=`<div class="hd"><span>Week ${W.wk}: cash ${loss?'down':'up'}</span><b>${nbs$(W.cash)}</b></div>`+
     `<div class="split">${[['',W.inc],['b',W.bill],['c',W.build]].filter(x=>x[1]>0).map(([k,v])=>`<i class="${k}" style="flex:${v/tot}"></i>`).join('')}</div>`+
-    `<div class="lg"><span>Paid ${fmt$(W.inc)}</span><span style="color:var(--danger)">Bills ${fmt$(W.bill)}</span><span style="color:var(--net-c)">Building ${fmt$(W.build)}</span>${W.ref>0?`<span style="color:var(--muted)">Refunds ${fmt$(W.ref)}, not profit</span>`:''}</div>`+
+    `<div class="lg"><span>Paid ${fmt$(W.inc)}</span><span style="color:var(--neg)">Bills ${fmt$(W.bill)}</span><span style="color:color-mix(in srgb,var(--net-c) 75%,var(--ink))">Building ${fmt$(W.build)}</span>${W.ref>0?`<span style="color:var(--muted)">Refunds ${fmt$(W.ref)}, not profit</span>`:''}</div>`+
     `<p>Running profit: <b>${nbs$(run)}</b> a week before building.`+(W.wk===1?' Bills start in week 2.':'')+
       (nx?` Next star at <b>${fmt$(nx)}</b>${wks?`: about ${pl(wks,'week')}`:''}.`:'')+`</p>`+
     (W.note?`<p>${W.note}</p>`:'')+
@@ -2344,7 +2353,6 @@ function draw(now){
   const sway=(i,horiz)=>{const x=cx(i),y=cy(i);return 0.11*(horiz?Math.sin(x*1.7+y*0.9):Math.sin(y*1.7+x*0.9))};
   for(let col=0;col<st.colors;col++){
     const color=theme.nets[col];ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=0.26;
-    if(theme.glow&&waveR<0){ctx.shadowColor=color;ctx.shadowBlur=8}
     ctx.globalAlpha=waveR<0?1:Math.max(0.35,1-overEl*0.5);
     // adjacency of finished links; segments still growing are drawn separately
     const adj=new Map(),add=(a,b)=>{let s=adj.get(a);if(!s)adj.set(a,s=[]);s.push(b)};
@@ -2426,7 +2434,6 @@ function draw(now){
     const pa=Math.min(1,(st.t-p.born)/0.6),ps=reduceMotion?1:easeOutBack(pa);
     ctx.save();ctx.translate(x+.5,y+.5);ctx.scale(ps,ps);ctx.translate(-x-.5,-y-.5);
     ctx.globalAlpha=1-0.6*darkAt(x,y);
-    if(theme.glow&&waveR<0){ctx.shadowColor=color;ctx.shadowBlur=14}
     drawStation(x,y,color,p.load>0&&!reduceMotion&&waveR<0?now/1000:-1);
     // capacity pips
     // capacity pips; homes beyond capacity show as extra red pips
@@ -2469,7 +2476,6 @@ function draw(now){
     }
     bodyPath(h.color,r);
     ctx.fillStyle=theme.surface;ctx.fill();
-    if(theme.glow&&lit>0.5){ctx.shadowColor=color;ctx.shadowBlur=16*(lit-0.5)/0.5}
     ctx.fillStyle=color;ctx.globalAlpha=L;ctx.fill();ctx.shadowBlur=0;ctx.globalAlpha=1;
     ctx.strokeStyle=color;ctx.lineWidth=.08;ctx.globalAlpha=0.5+0.5*Math.max(L,0.4);ctx.stroke();bodyExtras(h.color,r);ctx.globalAlpha=1;
     // window: dark when off, warm light when on
@@ -2535,23 +2541,22 @@ function screenToWorld(px,py){const nx=px/W*2-1,ny=-(py/H*2-1);_v.set(nx,ny,-1).
 
 /* materials follow the theme: each remembers its palette key */
 const MREG=[],SHARED={};
-// building walls: paper white by day, a lifted slate at night so the buildings still read
-const colKey=k=>k.startsWith('net')?theme.nets[+k[3]]:k==='glass'?'#fff1c2':k==='wall'?(theme.glow?'#4f5d66':theme.surface):k==='tree'?(theme.glow?'#2c3b35':'#c4d0bd'):k==='pipFree'?(theme.glow?'#4a5c63':theme.line):theme[k];
+// building walls: the paper white of the panels (dimmed with the palette in dark mode); lit windows keep their warm light
+const colKey=k=>k.startsWith('net')?theme.nets[+k[3]]:k==='glass'?'#fff1c2':k==='wall'?theme.surface:k==='tree'?theme.tree:k==='pipFree'?theme.line:theme[k];
 function IM(k,o={}){const m=new T3.MeshStandardMaterial(Object.assign({roughness:.85,metalness:0,flatShading:true},o));m.color.set(colKey(k));m.userData.k=k;MREG.push(m);return m}
 // a shared material is the same for all buildings: their parts can be drawn as one batch (see BATCHES)
 const shareM=m=>(m.userData.shared=true,m);
 const SM=k=>SHARED[k]||(SHARED[k]=shareM(IM(k)));
 const CABLE=[0,1,2,3].map(c=>IM('net'+c,{roughness:.45,flatShading:false,transparent:true}));
 // Capacity pips: flat colours on a small plate, drawn after everything else and over it (no depth test),
-// so a water wheel, a coal pile or the home in front never hides them. Free pips get a lighter slate at night.
+// so a water wheel, a coal pile or the home in front never hides them.
 function PM(k,opacity=1){const m=new T3.MeshBasicMaterial({transparent:true,opacity,depthTest:false,depthWrite:false,fog:false});m.color.set(colKey(k));m.userData.k=k;MREG.push(m);return m}
 const PIP={plate:PM('surface',.92),edge:PM('line'),ink:PM('ink'),free:PM('pipFree'),danger:PM('danger'),over:PM('danger',.45)};
 for(const m of Object.values(PIP))shareM(m);
 let groundDirty=true,groundKey='',waterRef=null,waterCity=-1;
 onTheme=()=>{
   for(const m of MREG)m.color.set(colKey(m.userData.k));
-  CABLE.forEach((m,c)=>{m.emissive.set(theme.glow?theme.nets[c]:'#000');m.emissiveIntensity=theme.glow?.35:0});
-  R3.setClearColor(theme.fog);scene.fog.color.set(theme.fog);hemi.groundColor.set(theme.glow?0x202a30:0x8a958f);hemi.intensity=theme.glow?.72:.62;
+  R3.setClearColor(theme.fog);scene.fog.color.set(theme.fog);
   groundDirty=true;cSig='';shadowsChanged();
 };
 
@@ -2734,7 +2739,7 @@ function pipeNear(x,z){const P=city().pipe;for(let k=0;k<P.length-1;k++){const [
 // colours: survey paper inside the town, fog outside it, a darker bed under the water; repainted as the town grows
 function paintTerrain(){
   const bg=new T3.Color(theme.bg),we=new T3.Color(theme.waterEdge),mu=new T3.Color(theme.muted);
-  TFOG.uFog.value.set(theme.fog).lerp(mu,theme.glow?.04:.1);
+  TFOG.uFog.value.set(theme.fog).lerp(mu,.1);
   // the fog at the town's rectangle is a shader uniform (edgeFog); bought land squares are paper too:
   // aClear holds 1 minus their fog, so the shader keeps the lower fog of the two
   const b0=st.bounds,own=st.land&&st.land.length?ownedMap():null;
@@ -2793,7 +2798,7 @@ function respawn(s){
 }
 function updateStreaks(dt){
   if(reduceMotion||!waterPts.length){streakM.count=0;return}
-  streakM.material.color.copy(pcol(theme.glow?'#8fc0da':'#ffffff'));streakM.material.opacity=theme.glow?.32:.6;const M4=new T3.Matrix4(),Q=new T3.Quaternion(),S=new T3.Vector3(1,1,1),P=new T3.Vector3(),Y=new T3.Vector3(0,1,0);
+  streakM.material.color.copy(pcol(theme.surface));streakM.material.opacity=.6;const M4=new T3.Matrix4(),Q=new T3.Quaternion(),S=new T3.Vector3(1,1,1),P=new T3.Vector3(),Y=new T3.Vector3(0,1,0);
   const K=(FLOW[city().id]&&FLOW[city().id].k)||1;let n=0;
   for(const s of SK){
     if(s.t>=s.life||eFn(s.x,s.z)>WATER_Y-.06){if(!respawn(s))continue}
@@ -2898,7 +2903,7 @@ function buildCables(){
     for(let k=0;k<4;k++)cablePart(B,G('plank',()=>box(.18,.04,.86)),SM('plank'),-.3+k*.2,.05,0,true,true,0,1,g);
     for(const z of [-.42,.42])cablePart(B,G('rail',()=>box(1,.05,.05)),SM('plank'),0,.11,z,true,true,0,1,g);
   }
-  // crossovers: a flat pad with a light rim (it reads on the ground in both themes and stays under the lower
+  // crossovers: a flat pad with a light rim (it reads on the ground and stays under the lower
   // cable), and two insulator posts that hold the arch on either side of the lower cable
   for(let i=0;i<N;i++)if(cross[i]){
     const x=cx(i)+.5,z=cy(i)+.5,h=cellH[i];
@@ -3133,7 +3138,7 @@ function syncBeacons(on){
     const y=cellH[idx(h.x,h.y)]+.04;
     for(const [R,a] of beaconRings(tier,anim,beaconT)){if(a<=.01)continue;
       let m=beaconPool[used];if(!m){m=new T3.Mesh(beaconGeo,new T3.MeshBasicMaterial({map:beaconTex,transparent:true,depthWrite:false}));m.renderOrder=-5;world.add(m);beaconPool[used]=m}
-      used++;m.visible=true;m.position.set(h.x+.5,y,h.y+.5);m.scale.set(R,1,R);m.material.color.copy(pcol(theme.nets[h.color]));m.material.opacity=Math.min(1,a*(theme.glow?1.3:1.6));
+      used++;m.visible=true;m.position.set(h.x+.5,y,h.y+.5);m.scale.set(R,1,R);m.material.color.copy(pcol(theme.nets[h.color]));m.material.opacity=Math.min(1,a*1.6);
     }
   }
   for(let k=used;k<beaconPool.length;k++)beaconPool[k].visible=false;
@@ -3249,14 +3254,14 @@ function sync3D(now){
   let sc=0;
   const pd=pdrag&&pdrag.on?pdrag:null;
   if((st.mode==='plant'||pd)&&!st.paused){
-    spotMat.color.copy(pcol(theme.nets[pd?pd.color:st.plantColor]));spotMat.opacity=(theme.glow?.28:.5)+.07*Math.sin(now/300);const M4=new T3.Matrix4();
+    spotMat.color.copy(pcol(theme.nets[pd?pd.color:st.plantColor]));spotMat.opacity=.5+.07*Math.sin(now/300);const M4=new T3.Matrix4();
     for(let y=Math.ceil(c.y0);y<=c.y1;y++)for(let x=Math.ceil(c.x0);x<=c.x1;x++)if(plantSpot(x,y,pd?pd.color:st.plantColor)){M4.makeTranslation(x+.5,cellH[idx(x,y)]+.015,y+.5);spots.setMatrixAt(sc++,M4)}
   }
   spots.count=sc;spots.instanceMatrix.needsUpdate=true;
   // land for sale where a plant can stand: a frame in the plant's colour
   let lc=0,lv=null;
   if((st.mode==='plant'||pd)&&!st.paused&&landOpen(pd?pd.color:st.plantColor)){const b=st.bounds,R=ECON.landRing,M4=new T3.Matrix4();
-    landMat.color.set(theme.nets[pd?pd.color:st.plantColor]);landMat.opacity=(theme.glow?.55:.8)+.1*Math.sin(now/300);
+    landMat.color.set(theme.nets[pd?pd.color:st.plantColor]);landMat.opacity=.8+.1*Math.sin(now/300);
     for(let y=Math.max(0,b.y0-R);y<=Math.min(ROWS-1,b.y1+R);y++)for(let x=Math.max(0,b.x0-R);x<=Math.min(COLS-1,b.x1+R);x++)
       if(!inRect(x,y)&&landSpot(x,y,pd?pd.color:st.plantColor)&&lc<400){M4.makeTranslation(x+.5,cellH[idx(x,y)]+.02,y+.5);landSpots.setMatrixAt(lc++,M4);
         lv=lv?{x0:Math.min(lv.x0,x),y0:Math.min(lv.y0,y),x1:Math.max(lv.x1,x),y1:Math.max(lv.y1,y)}:{x0:x,y0:y,x1:x,y1:y}}
@@ -3905,7 +3910,7 @@ function drawMap(){
   g.fillStyle=theme.bg;g.fillRect(P.x,P.y,P.w,P.h);g.globalAlpha=.35;g.fillStyle=theme.water;g.fillRect(P.x,P.y,P.w,P.h);g.globalAlpha=1;
   const shape=r=>{g.beginPath();for(let k=0;k<r.length;k+=2)g[k?'lineTo':'moveTo'](X(r[k]),Y(r[k+1]));g.closePath()};
   g.lineJoin='round';g.lineWidth=1;
-  for(const r of LAND){shape(r);g.fillStyle=theme.surface;g.fill();if(theme.glow){g.globalAlpha=.6;g.fillStyle=theme.line;g.fill()}g.globalAlpha=.45;g.strokeStyle=theme.muted;g.stroke();g.globalAlpha=1}
+  for(const r of LAND){shape(r);g.fillStyle=theme.surface;g.fill();g.globalAlpha=.45;g.strokeStyle=theme.muted;g.stroke();g.globalAlpha=1}
   for(const r of LAKES){shape(r);g.globalAlpha=.6;g.fillStyle=theme.water;g.fill();g.globalAlpha=1}
   g.restore();
   // the grid
@@ -3949,7 +3954,7 @@ function drawMap(){
     if(s2.moved){const end=s2.box.y+s2.box.h<p[1]?[s2.x,s2.box.y+s2.box.h-2]:[s2.x,s2.y];g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(...end);g.stroke()}
     g.beginPath();g.arc(p[0],p[1],3.5,0,Math.PI*2);g.fill()});
 }
-// a new theme redraws the menu's icons and the map in its colors
+// the dimmed palette (dark mode on or off) redraws the menu's icons and the map in its colors
 const redrawMenu=()=>{if(inMenu())renderMenu()};
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>setTimeout(redrawMenu,60));
 new MutationObserver(()=>setTimeout(redrawMenu,60)).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
