@@ -1,43 +1,52 @@
 <!doctype html><html lang="en"><head>
-<!-- wattsville-preview: exp/efficiency-grade@4420168 -->
-<meta name="robots" content="noindex"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Wattsville 3D</title><meta name="claude:viewport-fit-sides" content="cover"><link rel="stylesheet" href="fonts/fonts.css"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!-- wattsville-preview: exp/efficiency-grade@0aa88e5 -->
+<meta name="robots" content="noindex"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Wattsville 3D</title><meta name="theme-color" content="#dde3dd" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#bcc1bc" media="(prefers-color-scheme: dark)"><meta name="claude:viewport-fit-sides" content="cover"><link rel="stylesheet" href="fonts/fonts.css"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#dde3dd;color:#141413}@media (prefers-color-scheme:dark){body{background:#bcc1bc}}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <style>
 /* Layout: one-screen game. Thin status bar on top, the survey-map canvas fills the middle, tool tray at the bottom. */
 :root{
   --bg:#e9ede8;        /* survey paper */
   --surface:#f6f8f4;
   --ink:#1d2a2c;
-  --muted:#5f6e6c;
+  --muted:#586664;     /* 4.6:1 on --fog (WCAG AA) */
   --line:#c9d2cc;
   --fog:#dde3dd;
   --water:#b7d3df;
   --water-edge:#9cc0d0;
   --plank:#a88b63;
+  --tree:#c4d0bd;
   --danger:#b4533f;
+  /* text colours for money: a loss and a gain, dark enough for 4.5:1 on --surface and on their own chip */
+  --neg:#893f30;
+  --pos:#3d5c45;
   /* muted network colors: the same four hues, less saturated, still far apart in hue and lightness */
   --net-a:#b98840;     /* amber network */
   --net-b:#557aa8;     /* blue: factories, 380 V */
   --net-c:#a65a78;     /* magenta network */
   --net-d:#5b8a68;     /* green: charging stations */
-  --glow:0;
   --font-display:"Chakra Petch","Arial Narrow",system-ui,sans-serif;
   --font-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
   --font-mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
 }
+/* One light palette. In dark mode the same palette is dimmed by 15% (each colour × 0.85), as if the screen were
+   turned down: no second theme to keep up. The text colours (--ink, --muted, --neg, --pos) are darker still, so
+   the HUD text keeps WCAG AA (4.5:1) on the dimmed panels and fog. The lit windows and the halo of a lit home do
+   not dim, so they stand out a little more. Keep the hex values in step with the meta theme-color in the head. */
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
-    --bg:#0e1417; --surface:#162026; --ink:#e4ece9; --muted:#8c9c99; --line:#25333a; --fog:#121a1e;
-    --water:#173748; --water-edge:#1f4a5f; --plank:#7a6447; --danger:#de7a63;
-    --net-a:#d8ab66; --net-b:#86a5cc; --net-c:#c88aa3; --net-d:#87b493; --glow:1; color-scheme:dark;
+    --bg:#c6c9c5; --surface:#d1d3cf; --ink:#192425; --muted:#444f4e; --line:#abb2ad; --fog:#bcc1bc;
+    --water:#9cb3be; --water-edge:#85a3b1; --plank:#8f7654; --tree:#a7b1a1; --danger:#994736; --neg:#673024; --pos:#2d4534;
+    --net-a:#9d7436; --net-b:#48688f; --net-c:#8d4c66; --net-d:#4d7558;
   }
 }
-:root[data-theme="dark"]{
-  --bg:#0e1417; --surface:#162026; --ink:#e4ece9; --muted:#8c9c99; --line:#25333a; --fog:#121a1e;
-  --water:#173748; --water-edge:#1f4a5f; --plank:#7a6447; --danger:#de7a63;
-  --net-a:#d8ab66; --net-b:#86a5cc; --net-c:#c88aa3; --net-d:#87b493; --glow:1; color-scheme:dark;
+/* the same, forced by the test hooks (#dim) */
+:root[data-theme="dim"]{
+  --bg:#c6c9c5; --surface:#d1d3cf; --ink:#192425; --muted:#444f4e; --line:#abb2ad; --fog:#bcc1bc;
+  --water:#9cb3be; --water-edge:#85a3b1; --plank:#8f7654; --tree:#a7b1a1; --danger:#994736; --neg:#673024; --pos:#2d4534;
+  --net-a:#9d7436; --net-b:#48688f; --net-c:#8d4c66; --net-d:#4d7558;
 }
 [hidden]{display:none!important}
 html,body{height:100%}
+html{background:var(--fog)}
 body{background:var(--fog);color:var(--ink);font-family:var(--font-body);overflow:hidden;margin:0}
 .panel{background:color-mix(in srgb,var(--surface) 86%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.08)}
 .bar,.tray{position:fixed;left:0;right:0;z-index:5;display:flex;gap:8px;flex-wrap:wrap;align-items:center;pointer-events:none;box-sizing:border-box;
@@ -83,7 +92,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .tray .tool[aria-pressed="true"]{background:var(--ink)}
 .tray .tool{gap:6px;min-width:34px;justify-content:center}
 .tool .ti{width:18px;height:18px;flex:none}
-.tray .tool.poor .n{color:var(--danger);opacity:1}
+.tray .tool.poor .n{color:var(--neg);opacity:1}
 .legend{gap:10px}
 /* map-label HUD: no boxes, a soft fade at the screen edge keeps it readable */
 .bar{background:linear-gradient(to bottom,color-mix(in srgb,var(--fog) 92%,transparent) 0%,color-mix(in srgb,var(--fog) 60%,transparent) 60%,transparent 100%);padding-bottom:22px}
@@ -96,10 +105,11 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .bar.brkopen{z-index:7}
 .nb{white-space:nowrap}
 .netchip{display:inline-flex;align-items:center;gap:4px;padding:3px 8px 3px 9px;border-radius:999px;font-family:var(--font-mono);font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.2;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;
-  background:color-mix(in srgb,var(--net-d) 22%,transparent);color:var(--net-d);border:1px solid color-mix(in srgb,var(--net-d) 55%,transparent);vertical-align:3px}
+  background:color-mix(in srgb,var(--net-d) 22%,transparent);color:var(--pos);border:1px solid color-mix(in srgb,var(--net-d) 55%,transparent);vertical-align:3px}
 .netchip small{font-size:11px;font-weight:500;opacity:.85}
 .netchip .car{font-size:9px;opacity:.8;margin-left:1px}
-.netchip.loss{background:color-mix(in srgb,var(--danger) 18%,transparent);color:var(--danger);border-color:color-mix(in srgb,var(--danger) 55%,transparent)}
+/* warn: the profit is above zero, but most customers are dim or one is half dark: that pay will not last */
+.netchip.loss,.netchip.warn{background:color-mix(in srgb,var(--danger) 18%,transparent);color:var(--neg);border-color:color-mix(in srgb,var(--danger) 55%,transparent)}
 .netchip.flash{animation:chipFlash .35s ease-out}
 .netchip:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 @keyframes chipFlash{from{transform:scale(1.12)}}
@@ -118,7 +128,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .brk h4{margin:0 0 8px;font-size:12px;font-weight:600;color:var(--ink);letter-spacing:.02em}
 .brk .r{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:baseline;padding:2px 0}
 .brk .r b{font-family:var(--font-mono);font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
-.brk .r b.neg,.brk .dim{color:var(--danger)} .brk .r b.pos{color:var(--net-d)}
+.brk .r b.neg,.brk .dim{color:var(--neg)} .brk .r b.pos{color:var(--pos)}
 .brk .r small{grid-column:1/-1;font-size:11px;margin-top:-2px}
 .brk .sep{border-top:1px solid var(--line);margin:6px 0}
 .brk .tot b{font-size:14px}.brk .tot span{color:var(--ink);font-weight:600}
@@ -133,13 +143,12 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .alert .fix{display:inline-block;margin-top:6px;font-size:12px;font-weight:600;padding:5px 10px;border-radius:7px;border:0;background:var(--ink);color:var(--bg);font-family:var(--font-mono);min-height:30px}
 .alert .ax{position:absolute;top:4px;right:4px;border:0;background:none;color:var(--muted);font-size:13px;min-width:28px;min-height:28px;cursor:pointer}
 @keyframes alertIn{from{opacity:0;transform:translateY(-4px)}}
-/* the weekly statement: one card a week. It opens only when the player taps the money chip (or in the tutorial). */
+/* the weekly statement: one card a week. It opens only when the player taps the money chip. */
 .stmt{position:absolute;left:50%;transform:translateX(-50%);top:calc(118px + env(safe-area-inset-top,0px));z-index:6;box-sizing:border-box;width:min(340px,calc(100vw - 32px));padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.22);font-size:12.5px;color:var(--muted);line-height:1.4;cursor:pointer;animation:stmtIn .35s cubic-bezier(.2,.9,.3,1.25)}
 @media (min-width:900px){.stmt{left:auto;right:max(16px,env(safe-area-inset-right,0px));transform:none;top:calc(64px + env(safe-area-inset-top,0px));animation-name:alertIn}}
-.tutorial .stmt{top:calc(62px + env(safe-area-inset-top,0px))}
 @keyframes stmtIn{from{opacity:0;transform:translate(-50%,-6px)}}
 .stmt .hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px;color:var(--ink);font-weight:600;font-size:13px}
-.stmt .hd b{font-family:var(--font-mono);font-size:17px;font-weight:600;color:var(--net-d);white-space:nowrap}.stmt.loss .hd b{color:var(--danger)}
+.stmt .hd b{font-family:var(--font-mono);font-size:17px;font-weight:600;color:var(--pos);white-space:nowrap}.stmt.loss .hd b{color:var(--neg)}
 .stmt .split{display:flex;height:8px;border-radius:4px;overflow:hidden;margin:8px 0 5px;gap:2px}
 .stmt .split i{display:block;background:var(--net-d);min-width:2px}.stmt .split i.b{background:var(--danger)}.stmt .split i.c{background:var(--net-c)}
 .stmt .lg{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;font-family:var(--font-mono);font-size:11.5px;color:var(--ink)}
@@ -147,7 +156,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .stmt p{margin:7px 0 0}.stmt p b{color:var(--ink);font-weight:600}
 .stmt .tip{margin-top:7px;padding:6px 9px}
 .stmt .kp{display:block;margin-top:6px;font-size:10.5px;text-align:right;opacity:.8}
-.money.debt{color:var(--danger)}
+.money.debt{color:var(--neg)}
 .money{font-family:var(--font-mono);font-size:22px;font-weight:500;font-variant-numeric:tabular-nums;letter-spacing:-.01em;line-height:1}
 .hud .stars{font-size:12px}
 .hud-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-family:var(--font-mono);font-size:12px;font-variant-numeric:tabular-nums}
@@ -172,16 +181,19 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #tPlant .wk2{font-family:var(--font-mono);font-size:calc(var(--tool)*.125);line-height:1.1;color:var(--muted);white-space:nowrap}
 #tPlant em{position:absolute;top:-9px;left:50%;transform:translateX(-50%);font-style:normal;font-family:var(--font-body);font-size:9.5px;font-weight:700;line-height:1.3;background:var(--danger);color:#fff;padding:0 5px;border-radius:4px;white-space:nowrap}
 #tPlant.need{box-shadow:inset 0 0 0 2px var(--danger)}
-#tPlant.pulse{animation:tilePulse .9s ease-in-out 4}
+.dock .tool.pulse{animation:tilePulse .9s ease-in-out 4}
 @keyframes tilePulse{50%{transform:scale(1.08);box-shadow:inset 0 0 0 3px var(--tc)}}
 body.pdragging,body.pdragging *{cursor:grabbing!important}
-.dock .tool.poor .n{color:var(--danger);opacity:1;font-weight:600}
-.legend .lg{display:flex;align-items:center;gap:4px}
+.dock .tool.poor .n{color:var(--neg);opacity:1;font-weight:600}
+.legend{flex-wrap:wrap;row-gap:4px}
+.legend .lg{display:flex;align-items:center;gap:4px;white-space:nowrap}
 .legend .lg svg{width:13px;height:13px;color:inherit}
 .legend .lg b{font-weight:500;color:var(--ink)}
-.legend .lg.short b{color:var(--danger)}
+.legend .lg.short b{color:var(--neg)}
 @keyframes shortPop{from{transform:scale(.3);opacity:0}}
-.legend .lg i{animation:shortPop .45s cubic-bezier(.2,.9,.3,1.6);font-style:normal;font-family:var(--font-body);font-size:10px;font-weight:600;color:var(--bg);background:var(--danger);border-radius:4px;padding:0 4px;margin-left:2px}
+/* a strong badge on one line; it pops only when its number changes */
+.legend .lg i{font-style:normal;font-family:var(--font-body);font-size:10.5px;font-weight:700;line-height:1.45;color:#fff;background:var(--danger);border-radius:4px;padding:0 5px;margin-left:2px;white-space:nowrap}
+.legend .lg i.pop{animation:shortPop .45s cubic-bezier(.2,.9,.3,1.6)}
 .lives.lost{animation:starPop .7s}
 @media (max-width:440px){
   .bar,.tray{gap:5px;padding-left:max(10px,env(safe-area-inset-left,0px));padding-right:max(10px,env(safe-area-inset-right,0px))}
@@ -197,31 +209,9 @@ body.pdragging,body.pdragging *{cursor:grabbing!important}
   .tray > .tool{padding:0 9px;font-size:12px;height:32px}
 }
 .brand .sub{font-family:var(--font-body);font-weight:500;font-size:12px;letter-spacing:0;text-transform:none;color:var(--muted);padding-left:4px}
-.coach{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(clamp(60px,4.8vmin,78px) + 26px + env(safe-area-inset-bottom,0px));z-index:6;width:min(440px,calc(100% - 24px));box-sizing:border-box;padding:14px 16px 12px;display:flex;flex-direction:column;gap:10px;border-radius:14px}
-.coach p{margin:0;font-size:14.5px;line-height:1.45;color:var(--ink);text-wrap:pretty}
-.coach p.in{animation:coachIn .45s ease-out}
-@keyframes coachIn{from{opacity:0;transform:translateY(4px)}}
-.coachrow{display:flex;align-items:center;gap:12px}
-.dots{display:flex;gap:5px;margin-right:auto}
-.dots i{width:6px;height:6px;border-radius:50%;background:var(--line)}
-.dots i.on{background:var(--net-a)}
 .linkbtn{background:none;border:0;padding:6px 2px;color:var(--muted);font-size:13px;text-decoration:underline;text-underline-offset:3px}
 .primary.small{padding:8px 14px;font-size:13.5px}
-.linkbtn:focus-visible,#tutBtn:focus-visible,.menu button:focus-visible{outline:2px solid var(--net-d);outline-offset:2px}
-@media (orientation:landscape) and (max-height:500px){
-  .coach{left:auto;right:max(12px,env(safe-area-inset-right,0px));transform:none;bottom:auto;top:calc(52px + env(safe-area-inset-top,0px));width:min(300px,42%)}
-  .coach p{font-size:13.5px}
-}
-.titlecard{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;pointer-events:none;color:#fff1d2;text-align:center;padding:16px}
-.titlecard h1{margin:0;font-family:var(--font-display);font-size:clamp(40px,9vw,72px);letter-spacing:.1em;text-transform:uppercase;text-shadow:0 0 28px rgba(255,200,120,.55),0 0 2px rgba(255,220,160,.9)}
-.titlecard p{margin:0;font-size:clamp(14px,2.4vw,18px);letter-spacing:.04em;opacity:.8}
-.titlecard.play{animation:titleSeq 3.4s ease-in-out forwards}
-.titlecard.play h1{animation:titleGlow 3.4s ease-in-out forwards}
-@keyframes titleSeq{0%{opacity:0}22%{opacity:1}72%{opacity:1}100%{opacity:0}}
-@keyframes titleGlow{0%{letter-spacing:.2em;filter:blur(3px)}30%{letter-spacing:.1em;filter:blur(0)}100%{letter-spacing:.12em}}
-/* during the tutorial only cable and erase matter: hide the score chips and the other tools */
-.tutorial .hud,.tutorial #tPlant,.tutorial .tray .static,.tutorial .hint{display:none}
-.tutorial #nCable{visibility:hidden}
+.linkbtn:focus-visible,#tipsBtn:focus-visible,.menu button:focus-visible{outline:2px solid var(--net-d);outline-offset:2px}
 .stars{display:inline-block;color:var(--net-a);letter-spacing:.06em;font-size:11px}
 .stars.pop{animation:starPop .7s cubic-bezier(.2,.9,.3,1.4)}
 @keyframes starPop{40%{transform:scale(1.6)}}
@@ -269,18 +259,14 @@ body.pdragging,body.pdragging *{cursor:grabbing!important}
   background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px 14px;box-shadow:0 8px 28px rgba(0,0,0,.18)}
 .pcard:not([hidden]){animation:toastIn .3s cubic-bezier(.2,.9,.3,1.25)}
 .pcard p{margin:6px 0 0;font-family:var(--font-mono);font-weight:500;font-size:12px;font-variant-numeric:tabular-nums}
-.pcard p.loss b{color:var(--danger)}.pcard p .mu{color:var(--muted);font-weight:400}.pcard p b{font-weight:600}
+.pcard p.loss b{color:var(--neg)}.pcard p .mu{color:var(--muted);font-weight:400}.pcard p b{font-weight:600}
 .pcard p{line-height:1.5}
 .pcard button:disabled{opacity:.5;cursor:default}
 .pchead{display:flex;align-items:center;gap:8px}.pchead b{flex:1;font-size:14px}
 .pcx{border:0;background:none;color:var(--muted);font-size:14px;cursor:pointer;min-width:32px;min-height:32px}
 .pcrow{display:flex;gap:8px;margin-top:10px}.pcrow button{flex:1;min-height:40px}
 body.in-menu .pcard{display:none}
-/* in the tutorial the coach holds the bottom, so the card opens at the top */
-.tutorial .pcard{bottom:auto;top:calc(16px + env(safe-area-inset-top,0px))}
-@media (orientation:landscape) and (max-height:500px){.tutorial .pcard{left:max(12px,env(safe-area-inset-left,0px));transform:none;width:min(320px,50%);animation:none}}
 .toast .tclose{display:block;font-size:11px;opacity:.65;margin-top:2px;font-weight:500}
-.speed.halved{color:var(--net-a);white-space:nowrap;min-width:max-content}
 .toast:not([hidden]){animation:toastIn .3s cubic-bezier(.2,.9,.3,1.25)}
 .tool,.iconbtn{transition:transform .12s ease}
 .tool:active,.iconbtn:active{transform:scale(.95)}
@@ -382,7 +368,7 @@ button.pill:active{transform:scale(.95)}
 .helpcard{max-width:460px}
 .helpcard ul{font-size:13px;color:var(--muted)}
 /* notices: news and feedback at the top; they go away by themselves (see notice()) */
-.notices{position:absolute;left:50%;top:calc(96px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:6;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;width:max-content;max-width:min(560px,calc(100vw - 32px))}
+.notices{--top:96px;position:absolute;left:50%;top:calc(var(--top) + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:6;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;width:max-content;max-width:min(560px,calc(100vw - 32px))}
 .notice{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-left:3px solid var(--muted);padding:8px 14px;border-radius:8px;font-size:13px;font-weight:500;text-align:center;line-height:1.35;box-shadow:0 6px 20px rgba(0,0,0,.12);animation:toastIn .35s cubic-bezier(.2,.9,.3,1.25)}
 .notice.bill{border-left-color:var(--danger);font-family:var(--font-mono);font-weight:400}
 .notice.star{border-left-color:var(--net-a)}
@@ -395,7 +381,7 @@ body.in-menu .notices{display:none}
   <div class="brand panel" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="currentColor"/></svg><span>Wattsville</span><span class="sub" id="cityLabel"></span></div>
   <div class="hud">
     <div class="hud-top"><span class="money" id="score" title="Money to spend">$0</span><button type="button" class="netchip" id="net" aria-expanded="false" aria-controls="brk" title="Profit a week at today's rate. Tap for the details."><b id="netV">+$0</b><small>/wk</small><span class="car" aria-hidden="true">▾</span></button></div>
-    <div class="hud-sub"><span id="wkWhen">Week 1 · Mon</span><span class="days" id="days" aria-hidden="true"></span><span class="starbar" id="starBar" title="Stars count the profit of this run: your best cash, less the start cash"><span class="stars" id="starsHud" aria-label="Stars earned this run">☆☆☆</span><span class="pb" aria-hidden="true"><i id="starFill"></i></span><span id="starTxt"></span></span></div>
+    <div class="hud-sub"><span id="wkWhen">Week 1 · Mon</span><span class="days" id="days" aria-hidden="true"></span><span class="starbar" id="starBar" title="Stars count the profit of this run: your best cash, less the start cash. Refunds and plant sales do not count."><span class="stars" id="starsHud" aria-label="Stars earned this run">☆☆☆</span><span class="pb" aria-hidden="true"><i id="starFill"></i></span><span id="starTxt"></span></span></div>
     <div class="brk panel" id="brk" role="region" aria-label="Money each week" hidden></div>
     <div class="hud-row"><div class="legend" id="lit" title="Customers fully lit, by type"></div></div>
     <div class="alert" id="alert" role="alert" hidden></div>
@@ -456,14 +442,15 @@ body.in-menu .notices{display:none}
         <ul>
           <li>Each city makes its power one way: water, coal, wind, nuclear or gas. Each kind of plant has a rule for where it can stand. Drag the Plant tile onto the map: a green square shows where a plant can stand.</li>
           <li>Drag from a plant, home or cable to lay cable ($1 a square, $8 more over water). Erase cable to get the money back.</li>
-          <li>Each plant powers as many homes as its pips. Too many homes on one network share the power: they all dim and pay less. Hold a plant to add 2 pips, or tap it to see its week, upgrade it or sell it. A plant takes 3 upgrades at most; after that, build a new plant.</li>
+          <li>Each plant powers as many homes as its pips. Too many homes on one network share the power: they all dim and pay less. Hold a plant to add 2 pips, or tap it to see its week, upgrade it or sell it. A plant takes 3 upgrades at most; after that, build a new plant. When the full town has no free square for a plant, drag the Plant tile to the town edge to buy land; each purchase costs more.</li>
           <li>Each color is a voltage for one kind of customer: amber for homes, blue for factories, magenta for tram depots, green for charging stations. Factories and depots use 2 pips but pay more.</li>
           <li>Each lit home pays $30 a week; with every home lit, pay is ×1.25. Each week ends with bills for cable, plants and fuel. The chip next to your cash shows your profit a week: tap it for the details. It glows when a week ends: tap it to see the week's statement.</li>
           <li>The town has a size limit. When it has no more room, it grows up: a home becomes an apartment block, then a tower block, and other customers get more floors. Each level needs more pips and pays more. Scaffolding and a <b>+</b> show over a building for a few seconds before it rises: add capacity to its network, or it browns out.</li>
-          <li>Stars count your profit: your best cash, less the start cash. Unlit homes slowly dim; if one goes fully dark, the game ends.</li>
+          <li>Stars count your profit: your best cash, less the start cash. Money back from erased cable or a sold plant does not count. Unlit homes slowly dim; if one goes fully dark, the game ends.</li>
           <li>The efficiency medal (bronze, silver or gold) shows what your customers paid for each $1 of bills and building, and how many stayed lit. Spare pips and unused cable lower it. It does not change the stars.</li>
+          <li>A short tip shows the first time you need a tool or a rule. Each tip shows once. To see them again, tap Show tips again.</li>
         </ul>
-        <button class="secondary" id="tutBtn">Play the tutorial</button>
+        <button class="secondary" id="tipsBtn">Show tips again</button>
         <button class="primary" id="helpBack">Back to the cities</button>
       </div>
     </div>
@@ -474,7 +461,7 @@ body.in-menu .notices{display:none}
       <h2>Blackout</h2>
       <p id="overWhy">A home went dark for too long.</p>
       <div class="big" id="overScore">$0</div>
-      <p class="note" id="overHow">Profit = your best cash − the start cash.</p>
+      <p class="note" id="overHow">Profit = your best cash − the start cash − refunds not spent.</p>
       <div class="starrow" id="overStars" aria-label="Stars"></div>
       <p class="grade" id="overGrade"></p>
       <p id="overMeta"></p>
@@ -506,17 +493,6 @@ body.in-menu .notices{display:none}
   </div>
   <div class="notices" id="notices" role="status"></div>
   <div class="stmt" id="stmt" role="status" hidden></div>
-
-  <div class="titlecard" id="titleCard" hidden aria-hidden="true"><h1>Wattsville</h1><p>Keep the lights on.</p></div>
-
-  <div class="coach panel" id="coach" hidden role="status" aria-live="polite">
-    <p id="coachText"></p>
-    <div class="coachrow">
-      <span class="dots" id="coachDots" aria-hidden="true"></span>
-      <button class="linkbtn" id="coachSkip">Skip tutorial</button>
-      <button class="primary small" id="coachPlay" hidden>Play</button>
-    </div>
-  </div>
 </div>
 
 <nav class="tray" aria-label="Tools">
@@ -581,6 +557,10 @@ const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const idx=(x,y)=>y*COLS+x, cx=i=>i%COLS, cy=i=>Math.floor(i/COLS);
 let best=0; try{best=+localStorage.getItem('livewire-best')||0}catch(e){}
 let ripples=[],linkBorn=new Map(),energized=new Map();
+// the cable network's version: each change to links, cross or bridge adds 1, and the 3D cables are rebuilt
+let netVer=0,netRef={};
+// the version of the cable network: netVer goes up where links, crossovers and bridges change, and on new arrays
+function cableSig(){if(links!==netRef.links||cross!==netRef.cross||bridge!==netRef.bridge){netRef={links,cross,bridge};netVer++}return netVer+':'+links.size+':'+st.colors}
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const easeOutBack=t=>1+2.70158*Math.pow(t-1,3)+1.70158*Math.pow(t-1,2);
 function ripple(x,y,c,r=1.1,dur=0.9){if(!reduceMotion&&!botMode) ripples.push({x,y,c,r,dur,t:0})}
@@ -688,14 +668,16 @@ function setMuted(m){
 function readTheme(){
   const cs=getComputedStyle(document.documentElement);
   const g=n=>cs.getPropertyValue(n).trim();
-  theme={bg:g('--bg'),surface:g('--surface'),ink:g('--ink'),muted:g('--muted'),line:g('--line'),fog:g('--fog'),water:g('--water'),waterEdge:g('--water-edge'),plank:g('--plank'),danger:g('--danger'),glow:g('--glow')==='1',nets:NET_VARS.map(g)};
+  theme={bg:g('--bg'),surface:g('--surface'),ink:g('--ink'),muted:g('--muted'),line:g('--line'),fog:g('--fog'),water:g('--water'),waterEdge:g('--water-edge'),plank:g('--plank'),danger:g('--danger'),tree:g('--tree'),nets:NET_VARS.map(g)};
   if(onTheme)onTheme();
 }
 readTheme();
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',readTheme);
 new MutationObserver(readTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 
-function inBounds(x,y){const b=st.bounds;return x>=b.x0&&x<=b.x1&&y>=b.y0&&y<=b.y1}
+// the town: the rectangle of st.bounds, and the land squares the player bought outside it (see 'buy land')
+const inRect=(x,y)=>{const b=st.bounds;return x>=b.x0&&x<=b.x1&&y>=b.y0&&y<=b.y1};
+function inBounds(x,y){return inRect(x,y)||(!!st.land&&st.land.length>0&&x>=0&&y>=0&&x<COLS&&y<ROWS&&ownedMap()[idx(x,y)]===1)}
 
 /* ---------- cities ---------- */
 // Each map is modelled on a real city in the year its first public electricity supply switched on.
@@ -711,36 +693,36 @@ const CITIES=[
   {id:'godalming',name:'Godalming',year:1881,place:'Surrey, England',source:'hydro',
    fact:'A water wheel at Westbrook Mill on the River Wey lit the town’s streets from September 1881.',
    why:'The world’s first public electricity supply: anyone in the town could ask to be connected, not only one mill or one house.',
-   plant:[-3,1],cable:40,bridges:2,cross:1,spawnMul:1.25,maxColors:2,area:[11,24],stars:[1000,13250,14250],par:2.31,
+   plant:[-3,1],cable:40,bridges:2,cross:1,spawnMul:1.25,maxColors:2,area:[11,24],stars:[1000,12500,13500],par:2.31,
    water:river([[-30,3],[-14,2],[-6,4],[2,3],[10,5],[18,4],[30,5]],1.6)},
   {id:'newyork',name:'New York',year:1882,place:'Lower Manhattan',source:'coal',
    fact:'Edison’s Pearl Street Station burned coal to turn its dynamos, and switched on for about 85 customers on 4 September 1882.',
    why:'The first central power station: one plant, cables under the streets and a meter for each paying customer. Power companies still work this way.',
-   plant:[3,1],cable:45,bridges:3,cross:1,spawnMul:1,maxColors:3,area:[11,24],stars:[1000,4000,6750],par:1.49,
+   plant:[3,1],cable:45,bridges:3,cross:1,spawnMul:1,maxColors:3,area:[11,24],stars:[750,4500,7000],par:1.49,
    // Manhattan narrows to its southern tip between the Hudson (west) and the East River (east)
    water:(x,y)=>{const s=Math.max(0,y-2)*0.6,L=-8+s,R=7-s;return (x<=L&&x>L-3)||(x>=R&&x<R+2)||y>=9}},
   {id:'askov',name:'Askov',year:1891,place:'Jutland, Denmark',source:'wind',
    fact:'Poul la Cour built test wind turbines at the Askov folk high school from 1891, and trained the first “wind electricians”.',
    why:'La Cour measured the wind like a scientist and showed that farms and villages could make their own power. Denmark still leads the world in wind power.',
-   plant:[1,-1],cable:40,bridges:2,cross:1,spawnMul:1.1,maxColors:3,area:[11,24],stars:[1250,5250,7000],par:1.89,
+   plant:[1,-1],cable:40,bridges:2,cross:1,spawnMul:1.1,maxColors:3,area:[11,24],stars:[1250,4750,7750],par:1.89,
    // open farmland with a small lake and a stream
    water:anyOf((x,y)=>Math.hypot((x+11)/1.4,y-6)<2.4,river([[-11,6],[-4,9],[4,10],[30,12]],1.0))},
   {id:'niagara',name:'Niagara Falls',year:1896,place:'New York, USA',source:'hydro',
    fact:'From 16 November 1896, the Adams Power Plant at Niagara Falls sent AC power to Buffalo, about 30 km away.',
    why:'Niagara proved that alternating current (AC) can carry power far from where it is made. It ended the “war of the currents”: the grids of the world use AC.',
-   plant:[-3,0],cable:45,bridges:4,cross:1,spawnMul:1.15,maxColors:4,area:[11,24],stars:[750,2750,4250],par:1.58,
+   plant:[-3,0],cable:45,bridges:4,cross:1,spawnMul:1.15,maxColors:4,area:[11,24],stars:[750,2000,4750],par:1.58,
    // the Niagara River runs north past the town
    water:river([[-4,-20],[-3,-8],[-1,-2],[1,4],[2,20]],3.2)},
   {id:'obninsk',name:'Obninsk',year:1954,place:'Kaluga region, USSR',source:'nuclear',
    fact:'On 27 June 1954 the Obninsk plant became the first nuclear power station to supply an electricity grid.',
    why:'Obninsk started the nuclear age of electricity: a little fuel makes a lot of power, with no smoke. France now gets most of its electricity this way.',
-   plant:[-6,-3],cable:50,bridges:3,cross:1,spawnMul:1,maxColors:4,area:[11,24],stars:[250,2500,3500],par:1.76,
+   plant:[-6,-3],cable:50,bridges:3,cross:1,spawnMul:1,maxColors:4,area:[11,24],stars:[750,3500,4750],par:1.76,
    // the Protva river runs along the north of the town
    water:river([[-30,-5],[-14,-4],[-6,-6],[2,-5],[10,-7],[30,-6]],2)},
   {id:'dubai',name:'Dubai',year:1961,place:'Deira and Bur Dubai',source:'gas',
    fact:'The Dubai Electricity Company began supplying Deira in 1961. Today, Dubai’s power stations burn natural gas.',
    why:'Dubai grew from a small trading town into a city of millions on power from oil and gas. Its gas plants also turn seawater into drinking water.',
-   plant:[-6,-1],cable:40,bridges:3,cross:1,spawnMul:1,maxColors:4,area:[11,24],stars:[750,10250,11250],par:2.1,
+   plant:[-6,-1],cable:40,bridges:3,cross:1,spawnMul:1,maxColors:4,area:[11,24],stars:[750,10500,11500],par:2.1,
    // the gas pipeline comes in from the west and runs through the town, south of the Creek
    pipe:[[-18,-3],[-7,-2],[-3,2],[4,4],[14,3],[22,-1]],
    // the Gulf coast to the north; the Creek divides Deira from Bur Dubai and ends in a lagoon
@@ -773,9 +755,14 @@ const bestFor=c=>{try{return +localStorage.getItem(BEST_KEY+c.id)||0}catch(e){re
    plant upgrades (+2 pips) and new plants. An upgrade's price depends only on the level of that plant
    (see stepCost), and each plant takes at most ECON.upMax upgrades; a new plant's price rises by a
    percentage with each plant bought.
-   Stars: three targets for the profit of a run: the most cash the company had, less the money it started with.
+   Stars: three targets for the profit of a run: the most cash the company had, less the money it started with,
+   less refunds not spent again (st.refund: erased cable, sold plants). So erase and sell cannot raise the score.
    So a lean network beats a big wasteful one. All cities are open from the start. */
-const ECON={pay:0.25,allLit:1.25,cable:1,bridge:8,cross:10,up:15,upGrow:1.5,upFlat:0,upStep:0,upMax:3,plant:25,plantMul:1.2,first:2,saved:5};
+const ECON={pay:0.25,allLit:1.25,cable:1,bridge:8,cross:10,up:15,upGrow:1.5,upFlat:0,upStep:0,upMax:3,plant:25,plantMul:1.2,first:2,saved:5,
+  // buy land (see 'buy land'): land 'clear' | 'off' (the harness flag); the first purchase costs landK times the next
+  // plant, and each purchase costs landMul times the one before
+  // purchases, at most landRing squares out from the town's edge
+  land:'clear',landK:1,landMul:2,landRing:2};
 // pacing: seconds a powered home takes to fully recover; an unconnected home to go dark; the brownout
 // dimming divisor; and how often homes appear (start, fastest, and how quickly it speeds up)
 const BAL={recover:30,dark:70,brown:40,spawnStart:14,spawnMin:6,spawnRamp:120,
@@ -813,7 +800,7 @@ const dmd=h=>baseDmd(h)+(h.extra||0);
 const payOf=h=>TYPES[h.color].pay*dmd(h)/TYPES[h.color].demand;
 // An upgrade's price depends only on the plant's own level: the k-th upgrade of any plant costs the same,
 // whatever was bought before. (An old save has no p.ups: its level comes from its pips.)
-const basePips=c=>Math.max(2,TYPES[c].plantCap+(tut?0:SRC().cap));
+const basePips=c=>Math.max(2,TYPES[c].plantCap+SRC().cap);
 const upsOf=p=>p.ups??Math.max(0,Math.round((p.cap-basePips(p.color))/2));
 // the price of the next +2 pips depends only on how often THAT plant was upgraded (k): steps k=0..ECON.upFlat
 // cost ECON.up each, then each step costs ECON.upGrow times the step before. The order of plants does not matter.
@@ -826,25 +813,33 @@ const cheapestUp=c=>{let best=null;for(const p of plants)if((c===undefined||p.co
 const upCost=p=>{if(p===undefined)p=cheapestUp();return p&&!atMax(p)?stepCost(upsOf(p)):Infinity};
 const plantCost=()=>Math.round(ECON.plant*SRC().cost*Math.pow(ECON.plantMul,st.built));
 function earn(x){st.money+=x;st.weekIn=(st.weekIn||0)+x;st.gPaid=(st.gPaid||0)+x}
-// the score of a run is its profit: the most cash the company has had, less the money it started with
-function trackProfit(){st.score=Math.max(st.score,st.money-st.start)}
+// money back from an erase or a sale: the player can spend it, but it is not profit. st.refund holds the refunds
+// not yet spent again; spend() uses them up first. So a refund never raises the score, and a rebuild with refund
+// money (erase a cable, draw it again) does not lower it.
+function refund(x){st.money+=x;st.refund=(st.refund||0)+x;st.wkRefund=(st.wkRefund||0)+x}
+// the score of a run is its profit: the most cash the company has had, less the money it started with,
+// less the refunds not spent again
+function trackProfit(){st.score=Math.max(st.score,st.money-st.start-(st.refund||0))}
 // what: the words for the thing bought, for the 'Not enough money' notice (e.g. 'A Homes plant costs')
 function spend(x,what){
-  if(st.money<x){if(!previewing&&!tut)noMoney(x,what);sfx.thud();return false}
+  if(st.money<x){if(!previewing)noMoney(x,what);sfx.thud();return false}
   if(!previewing)markBuild();
-  st.money-=x;st.wkSpend=(st.wkSpend||0)+x;return true
+  st.money-=x;st.wkSpend=(st.wkSpend||0)+x;if(st.refund)st.refund=Math.max(0,st.refund-x);return true
 }
 // money in text: '−$1,493', never '$-1,493'. A word joiner keeps the sign on the number's line.
 const fmt$=v=>(v<0?'\u2212\u2060':'')+'$'+Math.floor(Math.abs(v)+1e-9).toLocaleString();
 const starsFor=(c,score)=>c.stars.filter(s=>score>=s).length;
 /* Efficiency grade (a prototype, see README, Balance harness): how much the customers paid for each $1 of bills
    and building, times the share of customers lit over the run. A new plant counts at its first price, so the
-   rising plant price does not lower the grade. score: that number over the city's par (the lean bot's median).
+   rising plant price does not lower the grade. Bought land (buy land) counts the same way, at its first price.
+   Refunds (an erase, a sale) are not pay: only earn() adds to gPaid. score: that number over the city's par (the lean bot's median).
    No grade before week 3: week 1 has no bills. The grade does not change the stars. */
 const GRADES=[[1.10,'Gold'],[0.95,'Silver'],[0.80,'Bronze']];
 function effRun(){
   if(!st||st.week<3||!(st.gT>0)) return null;
-  const cost=(st.gBill||0)+Math.max(0,st.gCable||0)+(st.gUp||0)+st.built*ECON.plant*SRC().cost;
+  // a plant and a land purchase count at their first price, as the prices rise with each purchase
+  const first=ECON.plant*SRC().cost;
+  const cost=(st.gBill||0)+Math.max(0,st.gCable||0)+(st.gUp||0)+st.built*first+(st.landN||0)*ECON.landK*first;
   const per=(st.gPaid||0)/Math.max(1,cost),lit=st.gLit/st.gT;
   return {per,lit,score:per*lit/(city().par||2)};
 }
@@ -864,6 +859,7 @@ const unlocked=i=>true;
 const starStr=n=>'★'.repeat(n)+'☆'.repeat(3-n);
 if(!unlocked(cityI)) cityI=0;
 let floats=[];
+let legendH=-1; // the legend's height: the notices move when it changes
 function floatText(x,y,text){if(!reduceMotion&&!previewing&&!botMode)floats.push({x,y,text,t:0,dur:1.5})}
 function checkRewards(){
   if(previewing) return;
@@ -930,7 +926,7 @@ function buildContours(){
 function updateCityLabel(){if(previewing)return;$('cityLabel').textContent=`${city().name} · ${city().year}`}
 
 function newGame(){
-  hideToast();hintQ=[];newsQ=[];netFlash=null;$('notices').replaceChildren();$('stmt').hidden=true;$('alert').hidden=true;alertKey='';$('notices').style.top='';$('net').classList.remove('week','unread');
+  hideToast();lesson=null;learnNext=null;pings=[];deadAt=0;newsQ=[];netFlash=null;$('notices').replaceChildren();$('stmt').hidden=true;$('alert').hidden=true;alertKey='';$('notices').style.top='';$('net').classList.remove('week','unread');
   water=new Uint8Array(N);wires=Array.from({length:N},()=>[]);cross=new Uint8Array(N);bridge=new Uint8Array(N);occ=new Array(N).fill(null);
   links=new Set();plants=[];houses=[];flashes=[];drag=null;allocAcc=0;
   ripples=[];linkBorn=new Map();energized=new Map();floats=[];
@@ -938,7 +934,7 @@ function newGame(){
   // starting cash matches the old starting kit: cable, plus bridges and crossovers at their prices
   const startMoney=C.cable+C.bridges*ECON.bridge+C.cross*ECON.cross;
   st={short:[],growT:BAL.growStart,money:startMoney,start:startMoney,wkCash0:startMoney,newType:-1,weekIn:0,lives:3,ups:0,built:0,plantColor:0,twT:4,rescues:0,starsHit:0,allLit:false,t:0,week:1,weekT:0,score:0,colors:1,spawnT:10*C.spawnMul,bounds:null,cam:null,over:false,paused:true,mode:'draw',awaitBoost:false};
-  fitBounds();st.cam={...st.bounds};zoom.z=zoom.tz=1;
+  fitBounds();st.cam={...st.bounds};zoom.z=zoom.tz=1;camTurn=-1;
   genTerrain();buildContours();
   silent=true;
   let px=COLS/2+C.plant[0],py=ROWS/2+C.plant[1];
@@ -955,7 +951,7 @@ function farFromEntities(x,y,d){
   return true;
 }
 function addEntity(kind,color,x,y){
-  const e=kind==='plant'?{kind,color,x,y,cap:Math.max(2,TYPES[color].plantCap+(tut?0:SRC().cap)),load:0,over:false,born:st.t}:{kind,color,x,y,b:0,grace:12,powered:false,born:st.t,offAt:-99};
+  const e=kind==='plant'?{kind,color,x,y,cap:Math.max(2,TYPES[color].plantCap+SRC().cap),load:0,over:false,born:st.t}:{kind,color,x,y,b:0,grace:12,powered:false,born:st.t,offAt:-99};
   occ[idx(x,y)]=e;(kind==='plant'?plants:houses).push(e);
   if(kind==='plant'){ripple(x+.5,y+.5,color,2,1.3);sfx.plant(color)}else{ripple(x+.5,y+.5,color,1.1,0.9);sfx.pluck(color)}
   return e;
@@ -970,13 +966,15 @@ function underControls(x,y){
   }
   return false;
 }
-function freeCell(minD){
+function freeCell(minD,color){
   const b=st.bounds;
   for(let k=0;k<300;k++){
     const x=rnd(b.x0,b.x1),y=rnd(b.y0,b.y1),i=idx(x,y);
-    if(water[i]||occ[i]||wires[i].length||cross[i]) continue;
+    if(water[i]||occ[i]||wires[i].length||cross[i]||(st.land&&st.land.length&&ownedMap()[i])) continue;
     if(!farFromEntities(x,y,minD)||inPlantZone(x,y)) continue;
     if(underControls(x,y)) continue;
+    // a new lot must not be closed in, and must not close in a customer
+    if(color!==undefined&&locksHome(x,y,color,true)) continue;
     return {x,y};
   }
   return null;
@@ -985,10 +983,10 @@ function spawnHouse(color,spaced){
   // pick a customer type by its weight; demand doesn't follow supply, so the player manages capacity
   if(color===undefined){let tot=0;for(let c=0;c<st.colors;c++)tot+=TYPES[c].weight;let r=Math.random()*tot;color=0;
     for(let c=0;c<st.colors;c++){r-=TYPES[c].weight;if(r<=0){color=c;break}}}
-  const p=spaced?freeCell(2):freeCell(2)||freeCell(1);if(!p) return;
+  const p=spaced?freeCell(2,color):freeCell(2,color)||freeCell(1,color);if(!p) return;
   const h=addEntity('house',color,p.x,p.y);
   // later in a run, a new customer can arrive in a taller building
-  if(!tut&&st.week>=DENSE.lotWeek&&Math.random()<Math.min(DENSE.lotMax,(st.week-DENSE.lotWeek+1)*DENSE.lotStep)) h.lvl=1;
+  if(st.week>=DENSE.lotWeek&&Math.random()<Math.min(DENSE.lotMax,(st.week-DENSE.lotWeek+1)*DENSE.lotStep)) h.lvl=1;
   ensureSupply(color);return h;
 }
 /* ---------- density: the town grows up, not only out ---------- */
@@ -1032,8 +1030,6 @@ function startRise(h){
   // the notice waits in the news queue (one message at a time); a newer group replaces a waiting one
   news(()=>{if(g.el)g.el.remove();g.el=notice(msg,'grow')});
   floatText(h.x+.5,h.y-.4,`+${add} pip${add>1?'s':''} soon`);
-  // the first week with a rise, the statement explains it (once for each player)
-  st.roseWeek=true;
   return add;
 }
 function finishRise(h){
@@ -1047,14 +1043,12 @@ function finishRise(h){
 const capOf=c=>plants.filter(p=>p.color===c).reduce((a,p)=>a+p.cap,0);
 const demOf=c=>houses.filter(h=>h.color===c).reduce((a,h)=>a+dmd(h),0);
 function ensureSupply(c){
-  if(tut) return;
   const short=demOf(c)>capOf(c);
   checkShort(c,short);
   st.short[c]=short;
 }
 // The rule of the city's power source: '' when a plant can stand on (x,y), or why it cannot.
 function plantRule(x,y){
-  if(tut) return '';
   const s=city().source;
   const near=(list,d)=>list.some(e=>Math.max(Math.abs(e.x-x),Math.abs(e.y-y))<=d);
   const touches=g=>[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>{const nx=x+dx,ny=y+dy;return nx>=0&&ny>=0&&nx<COLS&&ny<ROWS&&g[idx(nx,ny)]});
@@ -1069,7 +1063,6 @@ function plantRule(x,y){
 // New customers stay out of the smoke of coal plants and the safety zone of nuclear plants.
 // Where plants need the river or the gas pipeline, customers also leave those squares free for them.
 function inPlantZone(x,y){
-  if(tut) return false;
   const s=city().source,d={coal:2,nuclear:2}[s];
   const touches=g=>[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>{const nx=x+dx,ny=y+dy;return nx>=0&&ny>=0&&nx<COLS&&ny<ROWS&&g[idx(nx,ny)]});
   if((s==='hydro'||s==='nuclear')&&touches(water)) return true;
@@ -1078,16 +1071,108 @@ function inPlantZone(x,y){
 }
 function freeLand(x,y){const i=idx(x,y);return inBounds(x,y)&&!occ[i]&&!water[i]&&!wires[i].length&&!cross[i]}
 const canBuildPlant=(x,y)=>freeLand(x,y)&&!plantRule(x,y);
+/* ---------- buy land: a way out when a full town has no free plant site ----------
+   When the town is at its full size, or has no free plant site for the colour, the player can buy one square of
+   land (the trees go) next to the town, at most ECON.landRing squares out, for a new plant. The land and the plant
+   are one purchase (on a square two out, the square between joins too): the Plant tool (drag or tap) on a square just outside the town shows the price of both.
+   ECON.land='off' turns it off (the balance harness compares with it).
+   The city's rule for plants stays: water for hydro and nuclear, the pipeline for gas, the smoke and safety distance
+   from customers, open land for wind. The rule cannot be bought: it is the city's physics and its people.
+   New customers never arrive on bought land. Each purchase costs ECON.landMul times the one before. */
+let landCache={st:null,n:-1,m:null};
+function ownedMap(){
+  const n=st.land?st.land.length:0;
+  if(landCache.st!==st||landCache.n!==n){const m=new Uint8Array(N);for(const i of st.land||[])m[i]=1;landCache={st,n,m}}
+  return landCache.m;
+}
+const landMode=()=>ECON.land==='clear';
+// the price of the next square of land
+const landCost=()=>Math.round(plantCost()*ECON.landK*Math.pow(ECON.landMul,st.landN||0));
+// is land for sale for a plant of colour c? At the full size of the town, or when the town has no free site for c
+// (in Obninsk the river squares fill with customers before the town has its full size). Cached for one moment.
+let openCache={k:''};
+function landOpen(c=st.plantColor){
+  if(!landMode()||!st||!st.bounds) return false;if(atCap()) return true;
+  const k=[st.t,c,plants.length,houses.length,st.land?st.land.length:0,st.bounds.x0,st.bounds.x1,st.bounds.y0,st.bounds.y1].join();
+  if(openCache.st!==st||openCache.k!==k)openCache={st,k,v:!siteFree(c)};
+  return openCache.v;
+}
+// how many squares (x,y) is out from the town's rectangle (0 inside)
+const ringOf=(x,y)=>{const b=st.bounds;return Math.max(0,b.x0-x,x-b.x1,b.y0-y,y-b.y1)};
+// land for sale on (x,y): {cost, sq: the squares bought, side} or null. The square must be dry and empty.
+function landOffer(x,y,c=st.plantColor){
+  if(!landOpen(c)) return null;
+  if(x<0||y<0||x>=COLS||y>=ROWS||inBounds(x,y)) return null;
+  const i=idx(x,y),d=ringOf(x,y);if(water[i]||occ[i]||d>ECON.landRing) return null;
+  if(nbr4(i).some(j=>inBounds(cx(j),cy(j)))) return {cost:landCost(),sq:[i]};
+  // two squares out: the square between joins too, so that a cable can reach the plant (one purchase)
+  const k=nbr4(i).find(j=>!inBounds(cx(j),cy(j))&&!water[j]&&!occ[j]&&nbr4(j).some(n=>inBounds(cx(n),cy(n))));
+  return k===undefined?null:{cost:landCost(),sq:[i,k]};
+}
+// land for sale on (x,y) where a plant of colour c can stand by the city's rule
+const landSpot=(x,y,c)=>{const o=landOffer(x,y,c);return o&&!plantRule(x,y)?o:null};
+// is there a square of land for sale where a plant can stand? (for the lesson and the bots)
+function anyLandSpot(c=st.plantColor){
+  if(!landOpen(c)) return null;const b=st.bounds,R=ECON.landRing;
+  for(let y=Math.max(0,b.y0-R);y<=Math.min(ROWS-1,b.y1+R);y++)for(let x=Math.max(0,b.x0-R);x<=Math.min(COLS-1,b.x1+R);x++)if(landSpot(x,y,c))return {x,y};
+  return null;
+}
+// the box of the whole town (its rectangle and the land bought outside it), for the camera
+function townBox(){
+  const b=st.bounds;if(!st.land||!st.land.length) return b;
+  const o={...b};for(const i of st.land){const x=cx(i),y=cy(i);o.x0=Math.min(o.x0,x);o.x1=Math.max(o.x1,x);o.y0=Math.min(o.y0,y);o.y1=Math.max(o.y1,y)}
+  return o;
+}
+/* ---------- no locked customers: a cable of its colour can always reach a customer ---------- */
+// A flood from customer h over the squares that a cable of its colour can pass. h is open when the flood reaches
+// LOCK_K squares, a plant of its colour, or a square where a plant can stand. cable=false: only buildings and the
+// edge of the town block (the player can erase a cable).
+const LOCK_K=30;
+function homeLocked(h,cable=true){
+  const c=h.color,s=idx(h.x,h.y),seen=new Set([s]),q=[s];
+  for(let k=0;k<q.length;k++){if(q.length>=LOCK_K) return false;
+    for(const j of nbr4(q[k])){if(seen.has(j)||!inBounds(cx(j),cy(j))) continue;const e=occ[j];
+      if(e){if(e.color!==c) continue;if(e.kind==='plant') return false}
+      else if(cable&&entryCost(j,c)<0) continue;
+      seen.add(j);q.push(j)}}
+  return !q.some(i=>!occ[i]&&canBuildPlant(cx(i),cy(i)));
+}
+// Does a change on (x,y) lock a customer? The customers near it that are open before the change must stay open.
+// set() makes the change and undo() takes it back.
+function closesIn(x,y,set,undo,also){
+  const near=houses.filter(h=>Math.max(Math.abs(h.x-x),Math.abs(h.y-y))<=6&&!homeLocked(h));
+  set();try{return (also&&homeLocked(also))||near.some(h=>homeLocked(h))}finally{undo()}
+}
+// a new building of colour c on (x,y); a new customer (house) must also be open itself
+function locksHome(x,y,c,house){
+  // the building also joins its list: the rules of plant sites (coal smoke, wind) look at the lists
+  const i=idx(x,y),e={kind:house?'house':'plant',color:c,x,y},list=house?houses:plants;
+  return closesIn(x,y,()=>{occ[i]=e;list.push(e)},()=>{occ[i]=null;list.pop()},house&&e);
+}
+// a square for a new plant of colour c: the city's rule, and no customer closed in.
+// The draw loop asks for every square on each frame, so the answers wait in a cache until the town changes.
+// The town's key is read at most each 100 ms; buyPlant checks again, so an old answer only shows for a moment.
+const spotCache={key:'',at:-1e9,m:new Map()};
+function plantSpot(x,y,c){
+  if(!canBuildPlant(x,y)) return false;
+  const now=performance.now();
+  if(now-spotCache.at>100){spotCache.at=now;
+    const key=houses.length+':'+plants.reduce((a,p)=>a+idx(p.x,p.y)*7+p.color,plants.length)+':'+cableSig()+':'+Object.values(st.bounds).join();
+    if(spotCache.key!==key){spotCache.key=key;spotCache.m.clear()}}
+  const k=idx(x,y)*4+c;let v=spotCache.m.get(k);
+  if(v===undefined){v=!locksHome(x,y,c);spotCache.m.set(k,v)}
+  return v;
+}
 // a square for a plant the game places itself: it follows the rule, and stays clear of the controls
-function plantCell(){
+function plantCell(color){
   const b=st.bounds,ok=[];
-  for(let y=Math.ceil(b.y0);y<=b.y1;y++)for(let x=Math.ceil(b.x0);x<=b.x1;x++) if(canBuildPlant(x,y)&&!underControls(x,y)) ok.push({x,y,far:farFromEntities(x,y,2)});
+  for(let y=Math.ceil(b.y0);y<=b.y1;y++)for(let x=Math.ceil(b.x0);x<=b.x1;x++) if(canBuildPlant(x,y)&&!underControls(x,y)&&!locksHome(x,y,color)) ok.push({x,y,far:farFromEntities(x,y,2)});
   const far=ok.filter(c=>c.far);
   const pick=far.length?far:ok;
   return pick.length?pick[Math.floor(Math.random()*pick.length)]:null;
 }
 // a free plant (the start of a colour) sells as if it cost the base price
-function spawnPlant(color){const p=plantCell();if(p) addEntity('plant',color,p.x,p.y).paid=Math.round(ECON.plant*SRC().cost)}
+function spawnPlant(color){const p=plantCell(color);if(p) addEntity('plant',color,p.x,p.y).paid=Math.round(ECON.plant*SRC().cost)}
 
 // A link is an explicit cable segment between two neighbouring squares, made only by dragging.
 // Squares that merely sit next to each other never connect on their own.
@@ -1097,7 +1182,7 @@ function hasC(i,c){const e=occ[i];return e?e.color===c:wires[i].includes(c)}
 
 function allocate(){
   houses.forEach(h=>{h.prev=h.powered;h.powered=false;h.share=0});plants.forEach(p=>{p.load=0;p.over=false;p.extra=0});
-  energized=new Map(); // link key -> the square current flows from (outward from the plant)
+  const en=new Map(); // link key -> the square current flows from (outward from the plant)
   for(let c=0;c<st.colors;c++){
     const vis=new Uint8Array(N);
     for(const p0 of plants){
@@ -1134,9 +1219,12 @@ function allocate(){
       let left=Math.min(cap,n);
       for(const p of ps){p.load=Math.min(p.cap,left);left-=p.load;p.over=n>cap}
       if(n>cap&&ps.length) ps[0].extra=n-cap;
-      if(n) for(const [k,from] of flow) if(!energized.has(k)) energized.set(k,from);
+      if(n) for(const [k,from] of flow) if(!en.has(k)) en.set(k,from);
     }
   }
+  // the same current as before keeps the same map, so the 3D view does not rebuild its pulses
+  let same=en.size===energized.size;if(same)for(const [k,v] of en)if(energized.get(k)!==v){same=false;break}
+  if(!same)energized=en;
   // A home that switches on after being dark for a while gets a chime and a ripple.
   // Quick flips from overloaded plants sharing power stay silent.
   for(const h of houses){
@@ -1144,13 +1232,15 @@ function allocate(){
       {const n=performance.now();if(n-litSfxAt>=250){litSfxAt=n;sfx.bell(h.color)}}ripple(h.x+.5,h.y+.5,h.color,1.3,0.8);
       h.litAt=performance.now();
       const bonus=h.b>0.6?5:(!h.ever?2:0);h.ever=true;
-      if(bonus&&!tut){
+      if(bonus){
         const amt=bonus===5?ECON.saved:ECON.first;earn(amt);
         // the first connection pays quietly (the breakdown counts it); only a rescue shows a float
         if(bonus===5){st.rescues++;floatText(h.x+.5,h.y,`+$${amt} saved`)}
       }
     }
     if(!h.powered&&h.prev) h.offAt=st.t;
+    // a customer that buildings close in (an old save) does not dim: no cable can reach it, so it can't end the run
+    h.locked=!(h.share>0)&&homeLocked(h,false);
   }
 }
 
@@ -1165,9 +1255,12 @@ function placeAt(i,c){
   const auto=wires[i].length===1&&!cross[i];
   if(wires[i].length>=(cross[i]?2:1)&&!auto) return false;
   if(auto&&water[i]){notice('Cables can\u2019t cross on a bridge. Cross on land.');return false}
+  // a crossover or a bridge closes the square to the other colours: it must not close in a customer
+  if((auto||water[i])&&closesIn(x,y,()=>{wires[i].push(c);if(auto)cross[i]=1},()=>{wires[i].pop();if(auto)cross[i]=0})){
+    if(!botMode)notice('This cable blocks a home: no other cable could reach it. Go around.');return false}
   const cost=ECON.cable+(water[i]&&!bridge[i]?ECON.bridge:0)+(auto?ECON.cross:0);
   if(!spend(cost,`Cable here costs`)) return false;
-  if(water[i]) bridge[i]=1;
+  netVer++;if(water[i]) bridge[i]=1;
   // the cable preview counts the crossover: no float
   if(auto){cross[i]=1;sfx.click();if(drag&&drag.c===c)drag.cross=(drag.cross||0)+1}
   st.wkCable=(st.wkCable||0)+cost;st.gCable=(st.gCable||0)+cost;
@@ -1177,10 +1270,10 @@ function eraseCell(i){
   if(i<0||occ[i]||!inBounds(cx(i),cy(i))) return;
   if(wires[i].length){
     if(!previewing)markBuild();
-    for(const k of links){const l=unlk(k);if(l.a===i||l.b===i){links.delete(k);linkBorn.delete(k)}}
-    st.money+=wires[i].length*ECON.cable;st.gCable=(st.gCable||0)-wires[i].length*ECON.cable;wires[i]=[];
-    if(bridge[i]){bridge[i]=0;st.money+=ECON.bridge}
-    if(cross[i]){cross[i]=0;st.money+=ECON.cross}
+    netVer++;for(const k of links){const l=unlk(k);if(l.a===i||l.b===i){links.delete(k);linkBorn.delete(k)}}
+    refund(wires[i].length*ECON.cable);st.gCable=(st.gCable||0)-wires[i].length*ECON.cable;wires[i]=[];
+    if(bridge[i]){bridge[i]=0;refund(ECON.bridge)}
+    if(cross[i]){cross[i]=0;refund(ECON.cross)}
     sfx.erase();
   }
 }
@@ -1194,11 +1287,16 @@ function buyUpgrade(p){
 }
 // buy a new plant on an empty land square, in the color chosen on the tool
 function buyPlant(i){
-  const x=cx(i),y=cy(i);
-  if(!freeLand(x,y)){flashes.push({i,t:0.5});sfx.thud();return false}
+  const x=cx(i),y=cy(i),land=landOffer(x,y);
+  if(!land&&!freeLand(x,y)){flashes.push({i,t:0.5});sfx.thud();return false}
   const why=plantRule(x,y);if(why){flashes.push({i,t:0.5});sfx.thud();notice(why);return false}
-  const c=plantCost();if(!spend(c,`A ${TYPES[st.plantColor].name} plant costs`)) return false;
-  // the drop preview showed the price: no float
+  // land outside the town cannot close in a customer: no cable can pass it before the purchase
+  if(!land&&locksHome(x,y,st.plantColor)){flashes.push({i,t:0.5});sfx.thud();notice('A plant here blocks a home: no cable could reach it. Build on another square.');return false}
+  const c=plantCost(),lc=land?land.cost:0;
+  if(!spend(c+lc,land?`This land and a ${TYPES[st.plantColor].name} plant cost`:`A ${TYPES[st.plantColor].name} plant costs`)) return false;
+  // the land joins the town; the drop preview showed the price: no float
+  if(land){st.land=(st.land||[]).concat(land.sq);st.landN=(st.landN||0)+1;st.landPaid=(st.landPaid||0)+lc;
+    (st.landLog=st.landLog||[]).push(st.week);st.wkLand=(st.wkLand||0)+lc;st.wkLandN=(st.wkLandN||0)+1;groundDirty=true}
   st.built++;st.wkPlant=(st.wkPlant||0)+c;st.wkPlantN=(st.wkPlantN||0)+1;
   addEntity('plant',st.plantColor,x,y).paid=c;ensureSupply(st.plantColor);allocate();return true;
 }
@@ -1210,8 +1308,8 @@ function sellPlant(p){
   const i=idx(p.x,p.y),v=sellValue(p),saves=Math.round(plantUpkeep(p)+plantFuel(p));
   if(!previewing)markBuild();
   plants.splice(plants.indexOf(p),1);occ[i]=null;
-  for(const k of links){const l=unlk(k);if(l.a===i||l.b===i){links.delete(k);linkBorn.delete(k)}}
-  st.money+=v;sfx.erase();ripple(p.x+.5,p.y+.5,p.color,1.6,0.9);floatText(p.x+.5,p.y,`Sold +$${v} \u00b7 bills \u2212$${saves}/wk`);
+  netVer++;for(const k of links){const l=unlk(k);if(l.a===i||l.b===i){links.delete(k);linkBorn.delete(k)}}
+  refund(v);sfx.erase();ripple(p.x+.5,p.y+.5,p.color,1.6,0.9);floatText(p.x+.5,p.y,`Sold +$${v} \u00b7 bills \u2212$${saves}/wk`);
   ensureSupply(p.color);allocate();return true;
 }
 // what a plant earns: the pips it sends, at the pay of its colour's customers, for a week
@@ -1234,19 +1332,18 @@ function updatePlantCard(){
   if($('pcWeek').innerHTML!==html)$('pcWeek').innerHTML=html;
   $('pcWeek').classList.toggle('loss',net<0);
   const mx=atMax(p),last=upsOf(p)+1>=ECON.upMax;
-  $('pcUp').textContent=mx?'Max \u00b7 build a new plant':`+2 pips \u00b7 ${fmt$(uc)} \u00b7 \u2212$${2*UPKEEP.pip}/wk`;
+  $('pcUp').textContent=mx?'Max \u00b7 build a new plant':`+2 pips \u00b7 ${fmt$(uc)} \u00b7 \u2212\u2060$${2*UPKEEP.pip}\u2060/\u2060wk`;
   $('pcUp').setAttribute('aria-label',mx?`This plant has all ${ECON.upMax} upgrades. Build a new plant for more pips.`:`Upgrade ${upsOf(p)+1} of ${ECON.upMax}: 2 more pips for ${fmt$(uc)}, upkeep $${2*UPKEEP.pip} more a week.`+(last?' This is the last upgrade.':` The next one costs ${fmt$(stepCost(upsOf(p)+1))}`));
   $('pcUp').disabled=mx||st.money<uc;
   $('pcSell').textContent=`Sell \u00b7 +$${sellValue(p)} \u00b7 saves $${cost}/wk`;
-  // the tutorial only shows the buttons: buying or selling would change the lesson's town
-  if(tut) $('pcUp').disabled=$('pcSell').disabled=true; else $('pcSell').disabled=false;
+  $('pcSell').disabled=false;
 }
 $('pcUp').onclick=()=>{if(cardPlant){buyUpgrade(cardPlant);updateHud();updatePlantCard()}};
 $('pcSell').onclick=()=>{if(cardPlant&&sellPlant(cardPlant)){closePlantCard();updateHud()}};
 $('pcClose').onclick=closePlantCard;
 
 /* ---------- camera ---------- */
-let W=0,H=0,DPR=1,view={s:0,ox:0,oy:0};
+let W=0,H=0,DPR=1,view={s:0,ox:0,oy:0},LAY=null,layAt=0;
 const MAX_SQUARE=72; // CSS pixels per square
 const barEl=document.querySelector('.bar'), trayEl=document.querySelector('.tray');
 // The canvas holds at most about 8 million pixels (4K): a 5K full screen at 2x would be 15 million,
@@ -1254,53 +1351,76 @@ const barEl=document.querySelector('.bar'), trayEl=document.querySelector('.tray
 const MAX_PIXELS=8.3e6;
 function resize(){
   const r=stage.getBoundingClientRect();
-  W=r.width;H=r.height;DPR=Math.max(1,Math.min(2,window.devicePixelRatio||1,Math.sqrt(MAX_PIXELS/Math.max(1,W*H))));cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);if(onResize)onResize();
+  LAY=null;W=r.width;H=r.height;DPR=Math.max(1,Math.min(2,window.devicePixelRatio||1,Math.sqrt(MAX_PIXELS/Math.max(1,W*H))));cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);if(onResize)onResize();
   if(st&&st.bounds) fitBounds();
 }
 // The buildable district. Its size does not depend on the screen: the short side starts at 9 squares and
 // grows by 1 square every 2 weeks to the city's area cap; the long side keeps the cap's shape. Only the
 // direction follows the screen: the long side runs along the screen's long side. Bounds only ever grow.
 // After a turn of the screen, the town turns too, but only when everything built fits in the new direction.
+// Else the town keeps its direction and grows in it, and the camera turns 90° (camTurn), so the town still fills the screen.
 function townSize(week){const [S,L]=city().area,short=Math.min(S,9+Math.floor(week/2));return [short,Math.min(L,Math.round(short*L/S))]}
 const atCap=()=>{const b=st.bounds,[S,L]=city().area,w=b.x1-b.x0+1,h=b.y1-b.y0+1;return Math.min(w,h)>=S&&Math.max(w,h)>=L};
 function fitBounds(){
   // the map uses the whole screen; the controls float over it
-  // during the tutorial the map fits between the top controls and the coach card
-  const topI=tut?52:0, botI=tut?$('coach').offsetHeight+70:0;
-  const ah=Math.max(120,H-topI-botI), a=W>0?W/ah:1.5;
-  const [short,long]=townSize(st.week),cols=a>=1?long:short,rows=a>=1?short:long;
-  const x0=Math.floor((COLS-cols)/2),y0=Math.floor((ROWS-rows)/2);
-  const nb={x0,y0,x1:x0+cols-1,y1:y0+rows-1},b=st.bounds;
+  const ah=Math.max(120,H), a=W>0?W/ah:1.5;
+  const box=wide=>{const [short,long]=townSize(st.week),cols=wide?long:short,rows=wide?short:long;
+    const x0=Math.floor((COLS-cols)/2),y0=Math.floor((ROWS-rows)/2);return {x0,y0,x1:x0+cols-1,y1:y0+rows-1}};
+  let nb=box(a>=1);const b=st.bounds;
   if(!b){st.bounds=nb;return}
-  const u={x0:Math.min(b.x0,nb.x0),y0:Math.min(b.y0,nb.y0),x1:Math.max(b.x1,nb.x1),y1:Math.max(b.y1,nb.y1)};
-  // the union is larger than one town in one direction: the screen turned
-  const [S,L]=city().area,uw=u.x1-u.x0+1,uh=u.y1-u.y0+1;
-  if(Math.min(uw,uh)<=Math.max(S,short)&&Math.max(uw,uh)<=Math.max(L,long)){st.bounds=u;return}
-  const inNb=i=>{const x=cx(i),y=cy(i);return x>=nb.x0&&x<=nb.x1&&y>=nb.y0&&y<=nb.y1};
-  for(let i=0;i<N;i++)if((occ[i]||wires[i].length)&&!inNb(i))return;
-  st.bounds=nb;
+  const bWide=b.x1-b.x0>b.y1-b.y0;
+  if(bWide!==(a>=1)&&b.x1-b.x0!==b.y1-b.y0){
+    // the screen turned: the town turns when everything built fits in the new direction
+    const inNb=i=>{const x=cx(i),y=cy(i);return x>=nb.x0&&x<=nb.x1&&y>=nb.y0&&y<=nb.y1};
+    // bought land sits next to the old rectangle: a town with bought land keeps its direction
+    let fits=!(st.land&&st.land.length);for(let i=0;i<N&&fits;i++)if((occ[i]||wires[i].length)&&!inNb(i))fits=false;
+    if(fits){st.bounds=nb;return}
+    // else the town keeps its direction (and grows in it); the camera turns instead
+    nb=box(bWide);
+  }
+  st.bounds={x0:Math.min(b.x0,nb.x0),y0:Math.min(b.y0,nb.y0),x1:Math.max(b.x1,nb.x1),y1:Math.max(b.y1,nb.y1)};
 }
+// the camera turn: 0 = looking north (the normal view), 1 = turned 90°, for a town whose long side runs across
+// the screen's short side. -1: take the target at once (a new or resumed run).
+let camTurn=-1;
 new ResizeObserver(resize).observe(stage);resize();
+// the land for sale on screen (its box), while the player uses the Plant tool and the town has no free site:
+// the camera then shows it too, so that it is not at the screen edge (the player's tap starts it)
+let landView=null;
+// The sizes of the controls that the map keeps clear of. A read forces the browser to lay out the page, so
+// the values are kept: they are read again when a control changes size, the page class changes, or after 0.25 s.
+function layout(){
+  const now=performance.now();if(LAY&&now-layAt<250)return LAY;layAt=now;
+  const bar=document.querySelector('.bar'),dock=document.querySelector('.dock');
+  LAY={barB:bar.getBoundingClientRect().bottom-parseFloat(getComputedStyle(bar).paddingBottom),dockT:dock.getBoundingClientRect().top};
+  return LAY;
+}
+{const lost=()=>{LAY=null};const ro=new ResizeObserver(lost);
+  for(const el of [document.querySelector('.bar'),document.querySelector('.dock')])if(el)ro.observe(el);
+  new MutationObserver(lost).observe(document.body,{attributes:true,attributeFilter:['class']});addEventListener('resize',lost)}
 function updateView(dt){
-  const c=st.cam,b=st.bounds,k=1-Math.pow(0.02,dt);
+  const tb=townBox(),k=1-Math.pow(0.02,dt);
+  const b=landView?{x0:Math.min(tb.x0,landView.x0),y0:Math.min(tb.y0,landView.y0),x1:Math.max(tb.x1,landView.x1),y1:Math.max(tb.y1,landView.y1)}:tb,c=st.cam;
   for(const key of ['x0','y0','x1','y1']) c[key]+=(b[key]-c[key])*k;
-  const m=0.8,bw=c.x1-c.x0+1+m*2,bh=c.y1-c.y0+1+m*2;
-  const side=tut&&coachSide();
-  const toolH=$('tErase').offsetHeight||60;
-  const tall=!tut&&H>W*1.15, bar=document.querySelector('.bar'), dock=document.querySelector('.dock');
-  const topI=tut?52:tall?Math.max(0,bar.getBoundingClientRect().bottom-parseFloat(getComputedStyle(bar).paddingBottom)+4):0;
-  const botI=tut?(side?toolH+20:$('coach').offsetHeight+toolH+38):tall?Math.max(0,H-dock.getBoundingClientRect().top+6):0, rightI=side?$('coach').offsetWidth+24:0;
+  const m=0.8,cw=c.x1-c.x0+1+m*2,ch=c.y1-c.y0+1+m*2;
+  const L=layout(),tall=H>W*1.15;
+  const topI=tall?Math.max(0,L.barB+4):0;
+  const botI=tall?Math.max(0,H-L.dockT+6):0, rightI=0;
   let ah=Math.max(120,H-topI-botI),aw=Math.max(120,W-rightI),ax=0,ay=topI;
   if(!$('intro').hidden){
     const m=menuArea(),p=menuMix(performance.now());
     ax=m.x+(ax-m.x)*p;ay=m.y+(ay-m.y)*p;aw=m.w+(aw-m.w)*p;ah=m.h+(ah-m.h)*p;
   }
+  // the town's long side runs along the screen's long side: if the bounds do not, the camera turns 90°
+  const turnTo=$('intro').hidden&&tb.x1-tb.x0!==tb.y1-tb.y0&&(tb.x1-tb.x0>tb.y1-tb.y0)!==(aw>=ah)?1:0;
+  camTurn=camTurn<0?turnTo:camTurn+(turnTo-camTurn)*k;
+  const th=camTurn*Math.PI/2,co=Math.cos(th),si=Math.sin(th),bw=co*cw+si*ch,bh=co*ch+si*cw;
   // the ground is seen at an angle, so its depth shows shorter; leave room above for the tallest buildings
   let s=Math.min(aw/bw,ah/(bh*SE+1.1*CE),MAX_SQUARE)*.9*(!$('intro').hidden?menuZoom:1);
   let fx=(c.x0+c.x1+1)/2,fy=(c.y0+c.y1+1)/2;
   const kz=1-Math.pow(0.0005,dt);
   zoom.z+=(zoom.tz-zoom.z)*kz;zoom.fx+=(zoom.tfx-zoom.fx)*kz;zoom.fy+=(zoom.tfy-zoom.fy)*kz;
-  if(Math.abs(zoom.z-1)>0.002&&!tut){
+  if(Math.abs(zoom.z-1)>0.002){
     const t=Math.min(1,(zoom.z-1)/Math.max(0.01,zoom.full-1));
     fx+=(zoom.fx-fx)*t;fy+=(zoom.fy-fy)*t;s*=zoom.z;
   }
@@ -1311,7 +1431,7 @@ function updateView(dt){
   // a view offset puts the focus at (sx, sy) on screen
   const dist=H/(2*s*Math.tan(FOV*Math.PI/360)),ty=.25;
   cam3.aspect=W/Math.max(1,H);cam3.setViewOffset(W,H,W/2-sx,H/2-sy,W,H);
-  cam3.position.set(fx,ty+SE*dist,fy+CE*dist);cam3.lookAt(fx,ty,fy);cam3.near=Math.max(.1,dist*.3);cam3.far=dist*4;
+  cam3.position.set(fx+si*CE*dist,ty+SE*dist,fy+co*CE*dist);cam3.lookAt(fx,ty,fy);cam3.near=Math.max(.1,dist*.3);cam3.far=dist*4;
   cam3.updateProjectionMatrix();cam3.updateMatrixWorld();
   scene.fog.near=dist*1.05;scene.fog.far=dist*2.4;
 }
@@ -1319,12 +1439,11 @@ function updateView(dt){
 // While zoomed in, dragging on empty ground moves the view.
 let zoom={z:1,tz:1,fx:0,fy:0,tfx:0,tfy:0,full:2};
 function clampFocus(){
-  const b=st.bounds,s2=view.s/Math.max(0.01,zoom.z)*zoom.tz,hw=W/(2*s2),hh=H/(2*s2*SE);
+  const b=st.bounds,s2=view.s/Math.max(0.01,zoom.z)*zoom.tz,sw=W/(2*s2),sh=H/(2*s2*SE),turned=camTurn>.5,hw=turned?sh:sw,hh=turned?sw:sh;
   const lo=(a,w)=>a+w,clamp=(v,a,b2)=>a>b2?(a+b2)/2:Math.max(a,Math.min(b2,v));
   zoom.tfx=clamp(zoom.tfx,b.x0+hw-0.8,b.x1+1-hw+0.8);zoom.tfy=clamp(zoom.tfy,b.y0+hh-0.8,b.y1+1-hh+0.8);
 }
 function toggleZoom(px,py){
-  if(tut) return;
   if(zoom.tz>1){zoom.tz=1;return}
   const base=view.s/zoom.z;
   // aim for squares about 48px wide: the spec's 64px showed too little of the town
@@ -1374,10 +1493,10 @@ cv.addEventListener('pointerdown',e=>{
   drag={c,last:i,spent:0,cross:0,upkeep0:upkeep().cable,inc0:incomeRate(),lit0:new Set(houses.filter(h=>h.powered))};tickN=0;
   // holding a plant without moving off it upgrades it; moving draws a cable as before
   const p=occ[i];
-  if(p&&p.kind==='plant'&&st.mode==='draw'&&(!tut||tut.step>=8)){
+  if(p&&p.kind==='plant'&&st.mode==='draw'){
     drag.hold={p,i,t0:performance.now(),max:atMax(p)};
     // a plant at the max: the hold only shows the bubble, it buys nothing
-    if(!tut&&!drag.hold.max) drag.hold.timer=setTimeout(()=>{
+    if(!drag.hold.max) drag.hold.timer=setTimeout(()=>{
       if(!drag||!drag.hold||drag.hold.p!==p) return;
       drag=null;buyUpgrade(p);updateHud();
     },HOLD_MS);
@@ -1388,7 +1507,8 @@ function cancelHold(){if(drag&&drag.hold){clearTimeout(drag.hold.timer);drag.hol
 cv.addEventListener('pointermove',e=>{
   const i=ptr(e);hover=i;
   if(drag&&drag.pan){
-    zoom.tfx=drag.fx-(e.clientX-drag.x)/view.s;zoom.tfy=drag.fy-(e.clientY-drag.y)/(view.s*SE);
+    {const u=(e.clientX-drag.x)/view.s,v=(e.clientY-drag.y)/(view.s*SE),th=Math.max(0,camTurn)*Math.PI/2,co=Math.cos(th),si=Math.sin(th);
+    zoom.tfx=drag.fx-u*co-v*si;zoom.tfy=drag.fy+u*si-v*co}
     clampFocus();zoom.fx=zoom.tfx;zoom.fy=zoom.tfy;return;
   }
   if(!drag||i<0||st.paused) return;
@@ -1402,7 +1522,7 @@ cv.addEventListener('pointermove',e=>{
     if(!placeAt(j,drag.c)){flashes.push({i:j,t:0.5});sfx.thud();drag=null;break}
     if(st.money<before){sfx.tick();drag.spent+=before-st.money}
     const k=lk(drag.last,j,drag.c);
-    if(!links.has(k)){links.add(k);linkBorn.set(k,{t:performance.now(),from:drag.last});changed=true}
+    if(!links.has(k)){links.add(k);netVer++;linkBorn.set(k,{t:performance.now(),from:drag.last});changed=true}
     drag.last=j;
   }
   // only re-route power when the network actually changed, not on every finger movement
@@ -1411,7 +1531,7 @@ cv.addEventListener('pointermove',e=>{
 });
 const endDrag=()=>{
   // a short tap on a plant (no cable drawn, released before the upgrade) opens its card
-  if(drag&&drag.hold&&(tut||performance.now()-drag.hold.t0<HOLD_MS)) openPlantCard(drag.hold.p);
+  if(drag&&drag.hold&&performance.now()-drag.hold.t0<HOLD_MS) openPlantCard(drag.hold.p);
   cancelHold();drag=null};
 cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',endDrag);
 cv.addEventListener('pointerleave',()=>{hover=-1});
@@ -1421,14 +1541,15 @@ function setMode(m){
   // drawing cable is the default: Erase is a toggle on top of it, and Plant returns to cable after one plant
   for(const [id,k] of [['tErase','erase'],['tPlant','plant']]) $(id).setAttribute('aria-pressed',m===k);
 }
-$('tErase').onclick=()=>setMode(st.mode==='erase'?'draw':'erase');
+$('tErase').onclick=()=>{setMode(st.mode==='erase'?'draw':'erase');
+  if(st.mode==='erase') learnNow('erase','Drag over cable to erase it. The refund is cash, not profit: stars do not count it.')};
 $('tPlant').onclick=()=>{
   // a mouse drag from the tool can end with a click too: the drag already did the work
   if(performance.now()-plantDraggedAt<500) return;
   // first tap picks the color that needs it most; tapping again cycles through the colors in play
   if(st.mode==='plant'){st.plantColor=(st.plantColor+1)%st.colors}else{st.plantColor=neediestColor();setMode('plant')}
-  // the tile shows the colour, the price and the upkeep: no notice. The city's building rule is a one-time hint.
-  ruleHint();
+  // the tile shows the colour, the price and the upkeep: no notice. The city's building rule is a lesson, once.
+  learnRule();
   updateHud();
 };
 // A plant dragged from the dock: press on the Plant tool, drag over the map, release on a square to buy it there.
@@ -1439,14 +1560,16 @@ const PDRAG_PX=8;
 let pdrag=null,plantDraggedAt=-1e9;
 // a few words of the city's building rule, for the label next to the dragged plant
 const shortRule=w=>/cooling/.test(w)?'Needs cooling water':/river/.test(w)?'Needs the river':/wind/.test(w)?'The wind is blocked':/pipeline/.test(w)?'Needs the pipeline':'Too close to customers';
-const canDragPlant=()=>!tut&&!st.paused&&!st.over&&!previewing&&$('intro').hidden;
-const newPlantUpkeep=c=>plantUpkeep({cap:Math.max(2,TYPES[c].plantCap+(tut?0:SRC().cap))});
+const canDragPlant=()=>!st.paused&&!st.over&&!previewing&&$('intro').hidden;
+const newPlantUpkeep=c=>plantUpkeep({cap:Math.max(2,TYPES[c].plantCap+SRC().cap)});
 function plantDragAt(x,y){
   const r=cv.getBoundingClientRect(),el=document.elementFromPoint(x,y);
   pdrag.x=x;pdrag.y=y;
   pdrag.i=el&&el.closest('.dock,.bar,.overlay,#pcard')?-1:toCell(x-r.left,y-r.top);
-  const i=pdrag.i,ok=i>=0&&inBounds(cx(i),cy(i))&&freeLand(cx(i),cy(i)),rule=ok&&plantRule(cx(i),cy(i));
-  pdrag.why=i<0?'':!ok?'Can\u2019t build here':rule?shortRule(rule):st.money<plantCost()?'Not enough money \u00b7 '+fmt$(plantCost()):'';
+  const i=pdrag.i,land=i>=0?landOffer(cx(i),cy(i),pdrag.color):null,ok=i>=0&&(!!land||inBounds(cx(i),cy(i))&&freeLand(cx(i),cy(i))),rule=ok&&plantRule(cx(i),cy(i));
+  // land for sale: the price of the land and the plant together
+  const cost=plantCost()+(land?land.cost:0);pdrag.land=land&&!rule?land:null;
+  pdrag.why=i<0?'':!ok?'Can\u2019t build here':rule?shortRule(rule):!land&&!plantSpot(cx(i),cy(i),pdrag.color)?'Blocks a home':st.money<cost?'Not enough money \u00b7 '+fmt$(cost):'';
   pdrag.ok=i>=0&&!pdrag.why;
 }
 function endPlantDrag(drop){
@@ -1472,7 +1595,7 @@ $('tPlant').addEventListener('pointermove',e=>{
     // the plant takes the color the tool shows: the one picked with the tool, or the neediest
     pdrag.on=true;pdrag.touch=e.pointerType!=='mouse';pdrag.color=st.mode==='plant'?st.plantColor:neediestColor();
     if(cardPlant) closePlantCard();
-    document.body.classList.add('pdragging');ruleHint();
+    document.body.classList.add('pdragging');learnRule();
   }
   e.preventDefault();plantDragAt(e.clientX,e.clientY);
 });
@@ -1502,7 +1625,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&!st.paused
 
 const SPEEDS=[{v:0.5,l:'½×',n:'slow'},{v:1,l:'1×',n:'normal'},{v:2,l:'2×',n:'fast'}];
 let speedI=1;try{const raw=localStorage.getItem('livewire-speed');const s=raw===null?NaN:+raw;if(s>=0&&s<3)speedI=s}catch(e){}
-function applySpeed(){const s=SPEEDS[speedI],h=$('speedBtn').classList.contains('halved');$('speedBtn').textContent=h?'½ '+s.l:s.l;$('speedBtn').setAttribute('aria-label','Game speed: '+s.n+'. Click to change')}
+function applySpeed(){const s=SPEEDS[speedI];$('speedBtn').textContent=s.l;$('speedBtn').setAttribute('aria-label','Game speed: '+s.n+'. Click to change')}
 function cycleSpeed(){speedI=(speedI+1)%SPEEDS.length;applySpeed();try{localStorage.setItem('livewire-speed',speedI)}catch(e){}}
 $('speedBtn').onclick=cycleSpeed;applySpeed();
 let userPaused=false;
@@ -1515,10 +1638,10 @@ function togglePause(){
   if(st.over||!$('intro').hidden||st.awaitBoost) return;
   userPaused=!userPaused;st.paused=userPaused;setPauseIcon(userPaused);
   if(userPaused){
-    const name=tut?'the tutorial':city().name;
-    $('pauseWhere').textContent=tut?'Tutorial':`${city().name} · Week ${st.week}, ${DAYS[Math.min(6,Math.floor(st.weekT/WEEK*7))]}`;
-    $('pauseEarned').textContent=fmt$(st.score)+' profit';$('pauseEarned').hidden=!!tut;
-    $('leaveBtn').textContent=`Leave ${name}`;$('pauseNote').hidden=!!tut;
+    const name=city().name;
+    $('pauseWhere').textContent=`${city().name} · Week ${st.week}, ${DAYS[Math.min(6,Math.floor(st.weekT/WEEK*7))]}`;
+    $('pauseEarned').textContent=fmt$(st.score)+' profit';$('pauseEarned').hidden=false;
+    $('leaveBtn').textContent=`Leave ${name}`;$('pauseNote').hidden=false;
     $('paused').hidden=false;$('resumeBtn').focus();saveRun();
   }else $('paused').hidden=true;
 }
@@ -1526,7 +1649,6 @@ function resume(){st.paused=false;userPaused=false;setPauseIcon(false);$('paused
 // Leaving counts the earnings so far as a run: they can set the best and earn stars.
 function leaveRun(){
   $('paused').hidden=true;resume();
-  if(tut){endTutorial(false);return}
   const kwh=Math.floor(st.score),C=city();
   if(kwh>bestFor(C)){try{localStorage.setItem(BEST_KEY+C.id,kwh)}catch(e){}}
   saveGrade(C,effRun());
@@ -1541,7 +1663,7 @@ $('leaveBtn').onclick=leaveRun;
    closes. The next visit opens it paused. A blackout, leaving the city or starting a new one clears it. */
 const RUN_KEY='wattsville-run';
 function saveRun(){
-  if(previewing||tut||!st||st.over||!$('intro').hidden||exitAnim) return;
+  if(previewing||!st||st.over||!$('intro').hidden||exitAnim) return;
   const ws=[];wires.forEach((w,i)=>{if(w.length)ws.push([i,w])});
   const ix=a=>{const out=[];a.forEach((v,i)=>{if(v)out.push(i)});return out};
   const strip=e=>{const o={...e};delete o.vis;delete o.litAt;return o};
@@ -1558,7 +1680,7 @@ function resumeRun(){
   links=new Set(run.links);cross=new Uint8Array(N);run.cross.forEach(k=>cross[k]=1);bridge=new Uint8Array(N);run.bridge.forEach(k=>bridge[k]=1);
   plants=run.plants;houses=run.houses;occ=new Array(N).fill(null);
   for(const e of plants.concat(houses)) occ[idx(e.x,e.y)]=e;
-  st=run.st;st.cam={...st.bounds};fitBounds();
+  st=run.st;st.cam={...st.bounds};fitBounds();camTurn=-1;
   $('net').classList.toggle('unread',!!(st.stmtNew&&st.lastW));
   allocate();updateHud();updateCityLabel();
   closeMenu();userPaused=false;togglePause();
@@ -1569,9 +1691,9 @@ addEventListener('pagehide',saveRun);
 /* ---------- desktop build (desktop/): Steam, Quit and full screen ---------- */
 const desktop=window.wattsvilleDesktop||null,steam=desktop&&desktop.steam;
 // each star is a Steam achievement: STAR_<CITY>_<1..3>
-function steamStars(C,n){if(steam&&!tut) for(let k=1;k<=n;k++) steam.achieve(`STAR_${C.id.toUpperCase()}_${k}`)}
+function steamStars(C,n){if(steam) for(let k=1;k<=n;k++) steam.achieve(`STAR_${C.id.toUpperCase()}_${k}`)}
 // a finished or left run: its stars, and its earnings on the city's leaderboard (BEST_<CITY>; Steam keeps the best)
-function steamRunEnded(C,kwh){if(!steam||tut) return;steamStars(C,starsFor(C,kwh));if(kwh>0) steam.score(`BEST_${C.id.toUpperCase()}`,kwh)}
+function steamRunEnded(C,kwh){if(!steam) return;steamStars(C,starsFor(C,kwh));if(kwh>0) steam.score(`BEST_${C.id.toUpperCase()}`,kwh)}
 // the desktop shell calls this before the window closes, so the run and the save file are up to date
 window.desktopBeforeQuit=()=>{saveRun();if(window.desktopFlushSave) desktopFlushSave()};
 
@@ -1583,31 +1705,31 @@ window.desktopBeforeQuit=()=>{saveRun();if(window.desktopFlushSave) desktopFlush
      an appliance (at most one float each FLOAT_GAP), a rescue, a sale.
    - silent: the first connection, a crossover, the price of a build. The previews and the money chip show them.
      The end of a week makes the chip glow; a tap on it opens the weekly statement.
-   A first-time hint (a toast) teaches one rule, once for each player.
-   One message at a time: an alert, a hint, a star or an open statement blocks the others (see msgBusy()).
+   A lesson (a toast) teaches one tool or rule, once for each player, when it first matters (see LESSONS).
+   One message at a time: an alert, a lesson, a star or rise notice, an open statement or the open breakdown blocks the others (see msgBusy()).
    A message that comes while another shows waits; each kind keeps at most one waiting message, the newest.
    A notice that answers a player action (a rule, not enough money) shows at once. No message moves the camera. */
 // the wall clock of the messages (a test can replace it with its own clock)
 let wallMs=()=>performance.now();
 const NEWS_GAP=8000,FLOAT_GAP=5000,STMT_MS=8000,CHIP_MS=2000;
-// A hint stays until the player taps it, and the game runs at half speed while it shows.
+// A lesson closes on a tap, or by itself after a time to read it. No message changes the game speed.
 let toastT=0;
 const toastOpen=()=>!$('toast').hidden;
-// the message on screen, if any: an open statement, the alert, a hint or a star (feedback notices do not count)
+// the message on screen, if any: an open statement, the alert, a lesson, or a star or rise notice (feedback notices do not count)
 function msgBusy(skip){
   if(skip!=='stmt'&&!$('stmt').hidden) return 'stmt';
+  if(skip!=='brk'&&!$('brk').hidden) return 'brk';
   if(skip!=='alert'&&!$('alert').hidden) return 'alert';
   if(skip!=='hint'&&toastOpen()) return 'hint';
-  if(skip!=='star'&&$('notices').querySelector('.notice.star')) return 'star';
+  if(skip!=='star'&&$('notices').querySelector('.notice.star,.notice.grow')) return 'star';
   return '';
 }
-function toast(msg){
+function toast(msg,ms){
   if(previewing)return;const t=$('toast');
-  t.innerHTML='';t.append(msg);const k=document.createElement('span');k.className='tclose';k.textContent='Half speed · tap to close';t.append(k);
-  t.hidden=false;$('speedBtn').classList.add('halved');applySpeed();
-  // the tip sits at the bottom, just above the tool dock (and above the coach card in the tutorial)
-  let edge=document.querySelector('.dock').getBoundingClientRect().top;
-  const coach=$('coach');if(coach&&!coach.hidden&&coach.offsetHeight&&!coachSide()) edge=Math.min(edge,coach.getBoundingClientRect().top);
+  t.innerHTML='';t.append(msg);const k=document.createElement('span');k.className='tclose';k.textContent='Tap to close';t.append(k);
+  t.hidden=false;clearTimeout(toastT);toastT=setTimeout(hideToast,ms);
+  // the tip sits at the bottom, just above the tool dock
+  const edge=document.querySelector('.dock').getBoundingClientRect().top;
   t.style.bottom=Math.max(12,window.innerHeight-edge+10)+'px';
 }
 /* A notice: feedback to an action (a rule, not enough money). It goes away by itself and the game keeps
@@ -1624,28 +1746,120 @@ function notice(msg,kind){
 }
 // news: one at a time, NEWS_GAP apart, and only when no other message shows; the newest waits, older ones drop
 let newsQ=[],newsAt=-1e9;
-function news(fn){if(previewing||tut)return;newsQ=[fn];pumpNews()}
+function news(fn){if(previewing)return;newsQ=[fn];pumpNews()}
 function pumpNews(){if(!newsQ.length||wallMs()-newsAt<NEWS_GAP||msgBusy())return;newsAt=wallMs();newsQ.shift()()}
-// first-time hints: each one shows once for each player (the flags live in the save), one at a time
-const SEEN_KEY='wattsville-seen';
-let seen={};try{seen=JSON.parse(localStorage.getItem(SEEN_KEY))||{}}catch(e){seen={}}
-let hintQ=[];
-// one hint waits at most: a newer hint takes its place (a dropped hint comes back when its rule matters again)
-function hint(key,msg){if(previewing||tut||seen[key]||hintQ.some(q=>q[0]===key))return false;hintQ=[[key,msg]];pumpHint();return true}
-function pumpHint(){
-  if(!hintQ.length||msgBusy()||previewing||tut||!st||st.paused||st.over||!$('intro').hidden)return;
-  const [k,m]=hintQ.shift();seen[k]=1;try{localStorage.setItem(SEEN_KEY,JSON.stringify(seen))}catch(e){}
-  toast(m);
-}
-function hideToast(){$('toast').hidden=true;toastT=0;$('speedBtn').classList.remove('halved');applySpeed()}
+function hideToast(){$('toast').hidden=true;clearTimeout(toastT);toastT=0}
 $('toast').addEventListener('click',hideToast);
-// the city's building rule: a hint once for each city, the first time the player picks up a plant there
-function ruleHint(){if(tut)return;const S=SRC();hint('rule-'+city().id,`${S.name}: ${S.where}. A green square shows where a plant can stand.`)}
-// a rule a player meets in play, taught once, when it first matters. A short colour and spare pips get no hint:
-// the map shows a short colour, and the weekly statement names the spare pips.
-function checkHints(){
-  if(tut||previewing||st.over) return;
-  if(st.money<0) hint('debt','Debt is not the end. The bills still come each week, so cut them: erase cable that lights no home, or sell a plant with no load.');
+
+/* ---------- lessons: the game teaches each tool when the player first needs it ----------
+   There is no tutorial. A lesson is a tip of at most 2 short lines, and each one shows once for each player
+   (the key wattsville-learn-<id>), the first time its occasion comes. A lesson shows only when no other message
+   shows, and at least LEARN_GAP after the last lesson. A lesson that answers a player action (the first plant drag
+   in a city, the first tap on Erase) does not wait for the gap. A lesson closes on a tap, by itself after 8 to 12 s,
+   or when the player did what it says. It can point at a thing: rings on the map, or a pulse on a tool. It never
+   pauses or slows the game, and it never moves the camera. Two lessons live in the alert: the first new colour
+   and the first debt. */
+const LEARN_KEY='wattsville-learn-',LEARN_GAP=30000;
+let learned=new Set(),learnAt=-1e9,lesson=null,learnNext=null,learnChk=-1e9,deadAt=0,pings=[];
+// a cable square that leads nowhere: one link of its colour and no building on it
+function deadEnd(){
+  const deg=new Map();
+  for(const k of links){const l=unlk(k),a=l.a*4+l.c,b=l.b*4+l.c;deg.set(a,(deg.get(a)||0)+1);deg.set(b,(deg.get(b)||0)+1)}
+  for(const [key,n] of deg) if(n===1&&!occ[key>>2]) return {x:cx(key>>2),y:cy(key>>2),color:key&3};
+  return null;
+}
+const shortOf=()=>{for(let c=0;c<st.colors;c++) if(demOf(c)>capOf(c)&&plants.some(p=>p.color===c)) return c;return -1};
+// in the order of need: when() gives what to point at ({map: a building or a square, tool: an element id}), or false
+const LESSONS=[
+  {id:'cable',when:()=>st.t>=1&&plants.length&&!houses.some(h=>h.share>0)&&{map:plants[0]},done:()=>houses.some(h=>h.share>0),
+   text:()=>'These homes have no power. Drag from the plant to a home to lay a cable.'},
+  {id:'lit',when:()=>{const h=houses.find(h=>h.powered);return !!h&&{map:h}},done:()=>!!cardPlant,
+   text:()=>`A lit home pays $${Math.round(ECON.pay*WEEK)} a week. Tap a plant to see what it earns and costs.`},
+  {id:'dark',when:()=>{const h=houses.find(h=>!h.powered&&!(h.share>0)&&!h.locked&&h.b>=BEACON.half);return !!h&&{map:h}},
+   text:()=>'Rings mark a customer that goes dark. If one goes fully dark, the run ends.'},
+  {id:'short',when:()=>{const c=shortOf(),p=c>=0&&fixPlant(c);return !!p&&{map:p}},done:()=>shortOf()<0,
+   text:at=>`${cap1(COLOR_NAMES[at.map.color])} needs more pips than its plants have. Hold a plant to add 2 pips (${fmt$(upCost(at.map))}).`},
+  {id:'max',when:()=>{const c=shortOf();return c>=0&&learned.has('short')&&plants.filter(p=>p.color===c).every(atMax)&&!!anySite(c)&&{tool:'tPlant',color:c}},
+   text:at=>`${cap1(COLOR_NAMES[at.color])} plants have all ${ECON.upMax} upgrades. Drag the Plant tile onto the map to build one more.`},
+  // no free plant site and the colour is short: land for sale at the edge, near a dim customer of that colour
+  {id:'land',when:()=>{const c=shortOf();if(c<0||!plants.filter(p=>p.color===c).every(atMax)||anySite(c))return false;
+     const sq=landNearest(houses.find(h=>h.color===c&&!h.powered)||plants.find(p=>p.color===c));return !!sq&&{map:{x:sq.x,y:sq.y,color:c},tool:'tPlant'}},
+   done:()=>shortOf()<0,
+   text:()=>`No free land for a plant. Drag the Plant tile to the town edge to buy land (${fmt$(landCost())}) for it.`},
+  {id:'week',when:()=>st.stmtNew&&st.lastW&&{},done:()=>!st.stmtNew,
+   text:()=>(st.lastW.wk===1?'Week 1 is over, and the bills start now.':`Week ${st.lastW.wk} is over.`)+' Tap the chip at the top for the weekly statement.'},
+  {id:'erase',when:()=>{const d=deadAt&&wallMs()-deadAt>=5000&&deadEnd();return !!d&&{map:d,tool:'tErase'}},
+   done:()=>st.mode==='erase',text:()=>'Cable to no customer still costs upkeep. Turn on Erase and drag over it. The refund is cash, not profit.'},
+  {id:'cross',when:()=>{for(let i=0;i<N;i++) if(cross[i]||bridge[i]) return {map:{x:cx(i),y:cy(i),color:wires[i][0]||0}};return false},
+   text:()=>`A crossover costs $${ECON.cross}, then $${UPKEEP.cross} a week. A bridge square costs $${ECON.bridge} more, then $${UPKEEP.bridge} a week.`},
+  {id:'rise',when:()=>{const h=houses.find(h=>h.upAt);return !!h&&{map:h}},
+   text:at=>`Scaffolding: this building rises soon and needs ${pl(riseDmd(at.map),'more pip')}. Add pips to its network first.`}
+];
+// every key a lesson can use: the lessons above, the two in the alert, and the rule and the fuel of each city
+const learnIds=()=>LESSONS.map(L=>L.id).concat(['color','debt'],CITIES.map(C=>'rule-'+C.id),Object.keys(SOURCES).map(k=>'fuel-'+k));
+function markLearned(id){learned.add(id);try{localStorage.setItem(LEARN_KEY+id,'1')}catch(e){}}
+function loadLearned(){
+  learned=new Set();
+  try{
+    for(const id of learnIds()) if(localStorage.getItem(LEARN_KEY+id)==='1') learned.add(id);
+    // the old tutorial and the old first-time hints: what they taught counts as learned. Then their keys go.
+    const old=localStorage.getItem('wattsville-seen'),tutKey=localStorage.getItem('wattsville-tut');
+    if(tutKey==='1'||old!==null) localStorage.setItem('wattsville-started','1');
+    if(tutKey==='1') for(const id of ['cable','lit','short','week']) markLearned(id);
+    let o={};try{o=JSON.parse(old)||{}}catch(e){}
+    for(const k of Object.keys(o)) if(k==='debt'||k==='rise'||/^(rule|fuel)-/.test(k)) markLearned(k);
+    localStorage.removeItem('wattsville-tut');localStorage.removeItem('wattsville-seen');
+  }catch(e){}
+}
+loadLearned();
+// "Show tips again": every lesson shows once more
+function forgetLessons(){for(const id of learnIds()) try{localStorage.removeItem(LEARN_KEY+id)}catch(e){};learned=new Set();learnAt=-1e9;learnNext=null}
+function showLesson(id,text,at,done){
+  markLearned(id);learnAt=wallMs();
+  const ms=Math.min(12,Math.max(8,4+text.length/20))*1000;
+  toast(text,ms);lesson={id,until:learnAt+ms,done};
+  // point at the thing: three rings out of a building or a square, or a pulse on a tool
+  if(at.map) for(let k=0;k<3;k++) pings.push({x:at.map.x+.5,y:at.map.y+.5,c:at.map.color||0,t:-k*.7});
+  if(at.tool&&!reduceMotion){const el=$(at.tool);el.classList.remove('pulse');void el.offsetWidth;el.classList.add('pulse')}
+}
+// a lesson that answers a player action: it shows at once, or as soon as no other message shows
+function learnNow(id,text,at){
+  if(previewing||botMode||learned.has(id)) return;
+  learnNext={id,text,at:at||{}};checkLessons(true);
+}
+function checkLessons(force){
+  if(previewing||botMode||!st||st.over||st.paused||!$('intro').hidden) return;
+  const now=wallMs();
+  if(lesson){
+    if(!toastOpen()) lesson=null;
+    else if(now>=lesson.until||(lesson.done&&lesson.done())){hideToast();lesson=null}
+  }
+  if(!force&&now-learnChk<250) return;learnChk=now;
+  // how long a cable that leads nowhere has been there (for the Erase lesson)
+  if(!learned.has('erase')&&!drag) deadAt=deadEnd()?deadAt||now:0;
+  if(learnNext&&!msgBusy('hint')){const L=learnNext;learnNext=null;if(!learned.has(L.id))showLesson(L.id,L.text,L.at,null);return}
+  if(lesson||learnNext||drag||pdrag||cardPlant||msgBusy()||now-learnAt<LEARN_GAP) return;
+  for(const L of LESSONS){
+    if(learned.has(L.id)) continue;
+    const at=L.when();if(!at) continue;
+    showLesson(L.id,L.text(at),at,L.done&&(()=>L.done(at)));return;
+  }
+}
+// a free plant site of colour c in the town, or null
+function anySite(c){const b=st.bounds;for(let y=b.y0;y<=b.y1;y++)for(let x=b.x0;x<=b.x1;x++)if(plantSpot(x,y,c))return {x,y};
+  for(const i of st.land||[])if(plantSpot(cx(i),cy(i),c))return {x:cx(i),y:cy(i)};return null}
+// the square of land for sale (where a plant can stand) nearest to e, or null
+function landNearest(e){
+  if(!e||!landOpen(e.color)) return null;const b=st.bounds,R=ECON.landRing;let best=null,bd=1e9;
+  for(let y=Math.max(0,b.y0-R);y<=Math.min(ROWS-1,b.y1+R);y++)for(let x=Math.max(0,b.x0-R);x<=Math.min(COLS-1,b.x1+R);x++){
+    if(inRect(x,y))continue;const d=Math.abs(x-e.x)+Math.abs(y-e.y);if(d<bd&&landSpot(x,y,e.color)){bd=d;best={x,y}}}
+  return best;
+}
+// the city's building rule, and the fuel price where plants burn fuel: the first time the player picks up a plant there
+function learnRule(){
+  const S=SRC(),id='rule-'+city().id;if(learned.has(id)||previewing||botMode) return;
+  learnNow(id,`${S.name}: ${S.where}.`+(S.fuel?` ${S.fuelNote}`:' A green square shows where a plant can stand.'));
+  if(S.fuel) markLearned('fuel-'+city().source);
 }
 
 /* ---------- money words ---------- */
@@ -1659,14 +1873,17 @@ function timeTo(amount,perWeek){
   const d=amount/(perWeek/7);
   return d<=1?'about 1 day':d<7?`about ${Math.ceil(d)} days`:`about ${pl(Math.ceil(d/7),'week')}`;
 }
-// income a week at today's state, the bills a week, and the profit a week (what the chip shows)
+// income a week at today's state, the bills a week, and the profit a week (what the chip shows).
+// The same pay as update(): a dim customer pays its share; a closed-in customer, or a new one not yet lit, pays nothing.
+const payShare=h=>h.powered?1:h.locked||h.grace>0?0:(h.share||0);
 function incomeRate(){
   const rate=ECON.pay*(st.allLit?ECON.allLit:1);
-  return houses.reduce((a,h)=>a+rate*payOf(h)*(h.powered?1:(h.share||0)),0);
+  return houses.reduce((a,h)=>a+rate*payOf(h)*payShare(h),0);
 }
 // the bill on Sunday: cable and plants as they stand, and fuel for a full week at today's load
 function weekBill(){const u=upkeep(),fuel=Math.round(plants.reduce((a,p)=>a+plantFuel(p),0));return {cable:u.cable,plants:u.plants,fuel,total:u.cable+u.plants+fuel}}
-const netWeek=()=>Math.round(incomeRate()*WEEK-weekBill().total);
+// week 1 has no bills (see weekEnd), so its profit a week is the income only
+const netWeek=()=>Math.round(incomeRate()*WEEK-(st.week>1?weekBill().total:0));
 function noMoney(x,what){
   if(st.money<0){notice('In debt. You cannot build until your cash is above $0.','bill');return}
   const net=netWeek();
@@ -1700,7 +1917,7 @@ function statementAction(W){
   if(W.cash<0){
     if(W.bill>W.inc){const b=W.bills,big=[['cable',b.cable],['plants',b.plants],['fuel',b.fuel]].sort((x,y)=>y[1]-x[1])[0];
       return `<b>Why:</b> the bills (${nb$(W.bill)}) were more than the pay. Biggest bill: ${big[0]}, ${nb$(big[1])}.`}
-    const parts=[];if(W.nUp)parts.push(`${pl(W.nUp,'upgrade')} ${nb$(W.up)}`);if(W.nPlant)parts.push(`${pl(W.nPlant,'new plant')} ${nb$(W.plant)}`);if(W.cable>=1)parts.push(`cable ${nb$(W.cable)}`);
+    const parts=[];if(W.nUp)parts.push(`${pl(W.nUp,'upgrade')} ${nb$(W.up)}`);if(W.nPlant)parts.push(`${pl(W.nPlant,'new plant')} ${nb$(W.plant)}`);if(W.nLand)parts.push(`land ${nb$(W.land)}`);if(W.cable>=1)parts.push(`cable ${nb$(W.cable)}`);
     return `<b>Why:</b> building cost more than the week earned${parts.length?': '+parts.join(', '):''}. The new pips and cable pay it back in the next weeks.`;
   }
   for(let c=0;c<st.colors;c++){const n=demOf(c)-capOf(c);if(n>0){const p=fixPlant(c);return `<b>${cap1(COLOR_NAMES[c])} is ${pl(n,'pip')} short.</b> Its customers dim and pay less.${p?` +2 pips cost ${nb$(upCost(p))}.`:` Its plants are at the max: build a new plant (${nb$(plantCost())}).`}`}}
@@ -1708,30 +1925,30 @@ function statementAction(W){
   if(spare>0) return `<b>Tip:</b> ${pl(spare,'spare pip')} cost${spare===1?'s':''} ${nb$(spare*UPKEEP.pip)} a week. Buy pips only when a colour is short.`;
   return '';
 }
-// kept: the player opened it, so it stays until a tap (the tutorial card closes by itself after STMT_MS)
+// kept: the player opened it, so it stays until a tap (else it closes by itself after STMT_MS)
 function showStatement(W,kept){
   const el=$('stmt'),loss=W.cash<0,tot=Math.max(1,W.inc+W.bill+W.build),run=W.inc-W.bill;
-  const C=city(),nx=tut?0:C.stars.find(s=>s>st.score),rate=Math.max(run,netWeek());
-  const wks=nx&&rate>0?Math.max(1,Math.ceil((nx-st.score)/rate)):0,act=statementAction(W),eff=tut?null:effRun();
+  const C=city(),nx=C.stars.find(s=>s>st.score),rate=Math.max(run,netWeek());
+  const wks=nx&&rate>0?Math.max(1,Math.ceil((nx-st.score)/rate)):0,act=statementAction(W),eff=effRun();
   el.className='stmt'+(loss?' loss':'');el.dataset.kept=kept?'1':'';
   el.innerHTML=`<div class="hd"><span>Week ${W.wk}: cash ${loss?'down':'up'}</span><b>${nbs$(W.cash)}</b></div>`+
     `<div class="split">${[['',W.inc],['b',W.bill],['c',W.build]].filter(x=>x[1]>0).map(([k,v])=>`<i class="${k}" style="flex:${v/tot}"></i>`).join('')}</div>`+
-    `<div class="lg"><span>Paid ${fmt$(W.inc)}</span><span style="color:var(--danger)">Bills ${fmt$(W.bill)}</span><span style="color:var(--net-c)">Building ${fmt$(W.build)}</span></div>`+
-    `<p>Running profit: <b>${nbs$(run)}</b> a week before building.`+(W.wk===1&&!tut?' Bills start in week 2.':'')+
+    `<div class="lg"><span>Paid ${fmt$(W.inc)}</span><span style="color:var(--neg)">Bills ${fmt$(W.bill)}</span><span style="color:color-mix(in srgb,var(--net-c) 75%,var(--ink))">Building ${fmt$(W.build)}</span>${W.ref>0?`<span style="color:var(--muted)">Refunds ${fmt$(W.ref)}, not profit</span>`:''}</div>`+
+    `<p>Running profit: <b>${nbs$(run)}</b> a week before building.`+(W.wk===1?' Bills start in week 2.':'')+
       (nx?` Next star at <b>${fmt$(nx)}</b>${wks?`: about ${pl(wks,'week')}`:''}.`:'')+`</p>`+
     (W.note?`<p>${W.note}</p>`:'')+(eff?`<p class="grade">${gradeHtml(eff)}</p>`:'')+
     (act?`<p class="tip">${act}</p>`:'')+`<span class="kp">${kept?'Tap to close':'Tap to keep'}</span>`;
   el.hidden=false;clearTimeout(stmtTimer);if(!kept)stmtTimer=setTimeout(()=>{if(!el.dataset.kept)el.hidden=true},STMT_MS);
   if(kept&&!$('brk').hidden)toggleBreakdown(false);
   // the alert waits while the statement is open (it comes back when the statement closes)
-  if(!tut&&!$('alert').hidden){$('alert').hidden=true;alertKey='';placeNotices()}
+  if(!$('alert').hidden){$('alert').hidden=true;alertKey='';placeNotices()}
 }
-function closeStatement(){$('stmt').hidden=true;clearTimeout(stmtTimer);if(st&&!tut&&!st.over)updateHud()}
+function closeStatement(){$('stmt').hidden=true;clearTimeout(stmtTimer);if(st&&!st.over)updateHud()}
 $('stmt').addEventListener('click',()=>{const el=$('stmt');if(el.dataset.kept){closeStatement();return}
   el.dataset.kept='1';clearTimeout(stmtTimer);el.querySelector('.kp').textContent='Tap to close'});
 // the end of a week: the chip glows for a moment and keeps a dot until the player opens the statement
 function chipWeek(){
-  if(previewing||tut)return;const chip=$('net');
+  if(previewing)return;const chip=$('net');
   chip.classList.remove('week');void chip.offsetWidth;chip.classList.add('week','unread');
 }
 function stmtRead(){if(st)st.stmtNew=false;$('net').classList.remove('unread')}
@@ -1751,10 +1968,10 @@ function weekEnd(){
   // pay the week's running costs first (week 1 is free while the company gets started)
   const bill=st.week>1?upkeep():{total:0,cable:0,plants:0,fuel:0};st.money-=bill.total;st.lastBill=bill.total;st.gBill=(st.gBill||0)+bill.total;st.fuel=0;
   const income=st.weekIn||0;st.weekIn=0;
-  // the change in cash this week; building is what is left: income − bills − change (sales and refunds count against it)
-  const cash=Math.round(st.money-(st.wkCash0??st.money)),build=Math.max(0,Math.round(income-bill.total-cash));
-  const W={wk:st.week,inc:Math.round(income),bill:bill.total,bills:bill,build,cash,up:st.wkUp||0,nUp:st.wkUpN||0,plant:st.wkPlant||0,nPlant:st.wkPlantN||0,cable:st.wkCable||0};
-  st.wkCash0=st.money;st.wkUp=st.wkUpN=st.wkPlant=st.wkPlantN=st.wkCable=st.wkSpend=0;
+  // the change in cash this week; building is what is left: income − bills + refunds − change
+  const ref=Math.round(st.wkRefund||0),cash=Math.round(st.money-(st.wkCash0??st.money)),build=Math.max(0,Math.round(income-bill.total+ref-cash));
+  const W={wk:st.week,inc:Math.round(income),bill:bill.total,bills:bill,build,ref,cash,up:st.wkUp||0,nUp:st.wkUpN||0,plant:st.wkPlant||0,nPlant:st.wkPlantN||0,land:st.wkLand||0,nLand:st.wkLandN||0,cable:st.wkCable||0};
+  st.wkCash0=st.money;st.wkUp=st.wkUpN=st.wkPlant=st.wkPlantN=st.wkLand=st.wkLandN=st.wkCable=st.wkSpend=st.wkRefund=0;
   st.bestWeek=Math.max(st.bestWeek??-1e9,cash);
   st.week++;st.weekT=0;sfx.week();
   fitBounds();
@@ -1764,12 +1981,9 @@ function weekEnd(){
     st.newType=c;st.newTypeNo=false;
     if(!previewing){const t=$('tPlant');t.classList.remove('pulse');void t.offsetWidth;t.classList.add('pulse')}
   }
-  // the first fuel bill of a city: a note in the statement (once for each player), not a separate message
+  // the first fuel bill of a source, when the first plant drag did not teach it yet: a note in the statement, not a message
   const fk='fuel-'+city().source;
-  if(bill.fuel>0&&!seen[fk]&&!previewing){const S=SRC();W.note=`${S.burns||'Plants burn fuel'}: $${S.fuel} a week for each pip a plant sends.`;seen[fk]=1;try{localStorage.setItem(SEEN_KEY,JSON.stringify(seen))}catch(e){}}
-  // the first rise: a note in the statement (once for each player), not a hint
-  if(st.roseWeek&&!seen.rise&&!previewing){W.note=(W.note?W.note+' ':'')+'The town is full, so it grows up. Scaffolding shows a building that will rise and need more pips: add capacity to its network before it rises.';seen.rise=1;try{localStorage.setItem(SEEN_KEY,JSON.stringify(seen))}catch(e){}}
-  st.roseWeek=false;
+  if(bill.fuel>0&&!learned.has(fk)&&!previewing&&!botMode){const S=SRC();W.note=`${S.burns||'Plants burn fuel'}: $${S.fuel} a week for each pip a plant sends.`;markLearned(fk)}
   // the statement waits behind the chip: no card opens by itself. Its tips (spare pips, a loss) stay in it.
   st.lastW=W;st.stmtNew=true;chipWeek();
   allocate();updateHud();
@@ -1797,7 +2011,7 @@ function gameOver(h){
   steamRunEnded(C,kwh);
   $('overWhy').textContent=`A home went dark for too long, and ${C.name} lost faith in its power company.`;
   $('overScore').textContent=fmt$(kwh)+' profit';
-  $('overHow').textContent='Profit = your best cash \u2212 the start cash.'+(st.bestWeek>-1e9?` Best week: ${signed$(st.bestWeek)}.`:'');
+  $('overHow').textContent='Profit = your best cash \u2212 the start cash'+(st.refund>=1?' \u2212 refunds not spent.':'.')+(st.bestWeek>-1e9?` Best week: ${signed$(st.bestWeek)}.`:'');
   $('overStars').textContent=starStr(runStars);
   const eff=effRun(),newGrade=saveGrade(C,eff);
   $('overGrade').innerHTML=eff?gradeHtml(eff)+(newGrade?' New best medal.':''):'No efficiency medal: the run ended before week 3.';
@@ -1810,104 +2024,9 @@ function gameOver(h){
 }
 
 /* ---------- loop ---------- */
-/* ---------- tutorial ----------
-   A short scripted night scene: no timer, no spawns, no blackout. Each step waits for the player
-   to do one thing, then explains what happened. */
-let tut=null;
-const tutDone=()=>{try{return localStorage.getItem('wattsville-tut')==='1'}catch(e){return false}};
-// the coach's dots: one chapter per idea (light, branches, pips, brownout, pooling, money)
-const TUT_CHAPTER=[0,0,1,1,2,3,3,4,5,5,5,5];
-const TUT_FINAL=11;
-function coach(text,final){
-  const c=$('coach');c.hidden=false;
-  const t=$('coachText');t.classList.remove('in');void t.offsetWidth;t.textContent=text;t.classList.add('in');
-  const ch=TUT_CHAPTER[tut?tut.step:TUT_FINAL]??5;
-  $('coachDots').innerHTML=[0,1,2,3,4,5].map(k=>`<i class="${k<=ch?'on':''}"></i>`).join('');
-  $('coachPlay').hidden=!final;
-  if(final){$('coachPlay').textContent=`Play ${CITIES[tut.next].name}`;$('coachSkip').textContent='Choose city'}
-  else $('coachSkip').textContent='Skip tutorial';
-}
-function startTutorial(next,withTitle){
-  cityI=0;newGame();
-  // clear the normal start: the tutorial places everything itself, on dry land
-  for(const e of plants.concat(houses)) occ[idx(e.x,e.y)]=null;
-  plants=[];houses=[];water.fill(0);ripples=[];
-  st.money=9999;
-  tut={step:withTitle?-1:0,t:0,next,ents:{},ghost:null,night:withTitle?0.9:0.62};
-  if(withTitle){const tc=$('titleCard');tc.hidden=false;tc.classList.remove('play');void tc.offsetWidth;tc.classList.add('play')}
-  document.body.classList.add('tutorial');
-  closeMenu();$('over').hidden=true;
-  audioInit();resume();setMode('draw');updateHud();
-}
-function endTutorial(play){
-  try{localStorage.setItem('wattsville-tut','1')}catch(e){}
-  const next=tut?tut.next:0;
-  tut=null;document.body.classList.remove('tutorial');$('coach').hidden=true;$('titleCard').hidden=true;
-  if(play) startCity(next);
-  else openMenu();
-}
-function tutStep(){
-  const T=tut,E=T.ents,X=COLS/2,Y=ROWS/2;
-  const home=(x,y)=>{const h=addEntity('house',0,x,y);h.grace=1e9;return h};
-  const go=s=>{T.step=s;T.t=0};
-  switch(T.step){
-    case -1: // opening title over the dark town, shown on the very first launch
-      if(T.t>(reduceMotion?1.5:3.4)){$('titleCard').hidden=true;go(0)}
-      break;
-    case 0:
-      if(!E.h1){E.h1=home(X+2,Y);coach('Night has fallen on Wattsville, and this home is dark.')}
-      if(T.t>2.4){E.p1=addEntity('plant',0,X-3,Y);E.p1.paid=ECON.plant*SRC().cost;coach('Here is a power plant. Drag from the plant to the home to lay cable. The label shows its price, and its upkeep each week.');T.ghost=[[X-3,Y],[X+2,Y]];go(1)}
-      break;
-    case 1:
-      if(E.h1.powered){T.ghost=null;sfx.start();coach('There’s light! A lit home sends energy back to the town.');go(2)}
-      break;
-    case 2:
-      if(T.t>3.2){E.h2=home(X-1,Y-3);E.h3=home(X+2,Y-3);coach('Two more homes. Start a drag on any cable or plant to branch off and reach them.');T.ghost=[[X-1,Y],[X-1,Y-3]];go(3)}
-      break;
-    case 3:
-      if(E.h2.powered||E.h3.powered) T.ghost=null;
-      if(E.h2.powered&&E.h3.powered){coach('Look under the plant: all 3 pips are full. One plant can power 3 homes.');go(4)}
-      break;
-    case 4:
-      if(T.t>3.6){E.h4=home(X+2,Y+2);coach('A fourth home. Connect it too, and watch the other homes.');go(5)}
-      break;
-    case 5:
-      if(E.h4.share>0){coach('Brownout! Four homes now share three homes’ worth of power, so they all dim.');go(6)}
-      break;
-    case 6:
-      if(T.t>3.8){E.p2=addEntity('plant',0,X-2,Y+2);E.p2.paid=ECON.plant*SRC().cost;coach('Link this new plant into your network. Plants of the same color pool their power.');T.ghost=[[X-2,Y+2],[X-2,Y]];go(7)}
-      break;
-    case 7:
-      if(houses.length&&houses.every(h=>h.powered)){T.ghost=null;sfx.week();go(8);
-        coach(`Every home is lit. Each lit home pays you $${Math.round(ECON.pay*WEEK)} a week. Now tap a plant to see what it costs and earns.`);}
-      break;
-    case 8: // the plant card: what a plant sends, earns and costs
-      if(cardPlant){coach('The card shows the pips this plant sends, and its week: earnings less upkeep. Spare pips cost upkeep too. Here you can also upgrade a plant, or sell it for half its price. Close the card to go on.');go(9)}
-      break;
-    case 9: // the weekly statement
-      if(!cardPlant){
-        const bill=upkeep(),income=Math.round(houses.reduce((a,h)=>a+ECON.pay*WEEK*payOf(h),0));
-        showStatement({wk:1,inc:income,bill:bill.total,bills:bill,build:0,cash:income-bill.total,up:0,nUp:0,plant:0,nPlant:0,cable:0});sfx.week();
-        coach('Every week ends with a statement: what your customers paid, the bills, and what you spent on building. In a city, the chip next to your cash shows your profit a week. It glows when a week ends: tap it to see the statement. Stars count your profit, so short cables and few spare pips win.');go(10)}
-      break;
-    case 10:
-      if(T.t>(reduceMotion?3:8)){go(TUT_FINAL);$('stmt').hidden=true;
-        coach('You run the power company now. Unlit homes slowly dim; if one goes fully dark, the city replaces you.',true);
-        try{localStorage.setItem('wattsville-tut','1')}catch(e){}}
-      break;
-  }
-  // the night lifts as more homes are lit
-  const litF=houses.length?houses.filter(h=>h.powered).length/houses.length:0;
-  T.nightTarget=0.62*(1-0.72*litF);
-}
-
 let applAt=-1e9;
 function update(dt){
-  if(!tut&&!st.over){st.shortT=(st.shortT||0)+dt;if(st.shortT>=3){st.shortT=0;for(let c=0;c<st.colors;c++) if(st.short[c]) pulseShort(c)}}
-  if(tut){
-    st.t+=dt;tut.t+=dt;allocAcc+=dt;if(allocAcc>=0.25){allocAcc=0;allocate()}
-    tutStep();return;
-  }
+  if(!st.over){st.shortT=(st.shortT||0)+dt;if(st.shortT>=3){st.shortT=0;for(let c=0;c<st.colors;c++) if(st.short[c]) pulseShort(c)}}
   st.t+=dt;st.weekT+=dt;
   allocAcc+=dt;if(allocAcc>=0.5){allocAcc=0;allocate()}
   const litN=houses.reduce((a,h)=>a+(h.powered?1:0),0);
@@ -1917,6 +2036,7 @@ function update(dt){
   if(houses.length){st.gLit=(st.gLit||0)+dt*litN/houses.length;st.gT=(st.gT||0)+dt}
   for(const h of houses.slice()){
     if(h.grace>0){h.grace-=dt;if(!h.powered)continue}
+    if(h.locked) continue;
     if(h.powered){h.b=Math.max(0,h.b-dt/BAL.recover);earn(dt*rate*payOf(h))}
     else{
       // brownout homes pay their share; they dim more slowly than unconnected homes, never faster
@@ -1941,14 +2061,14 @@ function update(dt){
     const pool=houses.filter(h=>(h.extra||0)<TYPES[h.color].maxExtra&&st.t-h.born>60);
     if(pool.length){
       const h=pool[rnd(0,pool.length-1)],T=TYPES[h.color];h.extra=(h.extra||0)+1;
-      // map only: at most one appliance float each FLOAT_GAP
-      // bot mode skips it: its rnd call depends on the wall clock, so the seeded bot games would not repeat
-      if(!botMode&&wallMs()-applAt>=FLOAT_GAP){applAt=wallMs();floatText(h.x+.5,h.y-.2,`${T.buys[rnd(0,T.buys.length-1)]} +1 pip`)}sfx.pluck(h.color);ripple(h.x+.5,h.y+.5,h.color,1,0.7);
+      // map only: at most one appliance float each FLOAT_GAP. The name comes from the customer, not from the random
+      // sequence: the float depends on the wall clock, and the same seed must give the same game at any frame rate
+      if(!botMode&&wallMs()-applAt>=FLOAT_GAP){applAt=wallMs();floatText(h.x+.5,h.y-.2,`${T.buys[(h.x*7+h.y*3+h.extra)%T.buys.length]} +1 pip`)}sfx.pluck(h.color);ripple(h.x+.5,h.y+.5,h.color,1,0.7);
       ensureSupply(h.color);allocate();
     }
   }
   // plants that burn fuel pay for every pip they send, for as long as they send it
-  if(!tut&&SRC().fuel){let load=0;for(const p of plants)load+=p.load;st.fuel=(st.fuel||0)+load*SRC().fuel*dt/WEEK}
+  if(SRC().fuel){let load=0;for(const p of plants)load+=p.load;st.fuel=(st.fuel||0)+load*SRC().fuel*dt/WEEK}
   trackProfit();checkRewards();
   if(st.weekT>=WEEK) weekEnd();
 }
@@ -1961,15 +2081,21 @@ function updateHud(){
   {const c=st.mode==='plant'?st.plantColor:neediestColor(),pc=theme.nets?theme.nets[c]:'',sh=Math.max(0,demOf(c)-capOf(c));
    $('nPlant').textContent=fmt$(plantCost());$('nPlantUp').textContent=`+$${newPlantUpkeep(c)}/wk`;
    $('tPlant').classList.toggle('poor',st.money<plantCost());$('tPlant').style.setProperty('--plant-color',pc);
-   const em=$('nPlantShort');em.hidden=tut||!sh;em.textContent=`short ${sh}`;$('tPlant').classList.toggle('need',!tut&&sh>0);
+   const em=$('nPlantShort');em.hidden=!sh;em.textContent=`short ${sh}`;$('tPlant').classList.toggle('need',sh>0);
    $('tPlant').setAttribute('aria-label',`Build a plant: ${fmt$(plantCost())}, upkeep $${newPlantUpkeep(c)} a week`+(sh?`. ${cap1(COLOR_NAMES[c])} is ${pl(sh,'pip')} short`:''))}
-  {let html='';for(let c=0;c<st.colors;c++){const all=houses.filter(h=>h.color===c),on=all.filter(h=>h.powered).length;
-    const sh=demOf(c)-capOf(c),short=sh>0;st.short[c]=short;if(!tut&&!previewing) checkShort(c,short);
-    html+=`<span class="lg${short?' short':''}" style="color:var(${NET_VARS[c]})" title="${TYPES[c].name}: ${TYPES[c].volt}${short?` · ${pl(sh,'pip')} short`:''}">${TYPE_ICONS[c]}<b>${on}/${all.length}</b>${short?`<i>short ${sh}</i>`:''}</span>`}
-   if($('lit').innerHTML!==html)$('lit').innerHTML=html}
+  // the legend: one item per colour, changed in place, so a 'short N' badge pops only when its number changes
+  {const box=$('lit');while(box.children.length>st.colors)box.lastChild.remove();
+   for(let c=0;c<st.colors;c++){const all=houses.filter(h=>h.color===c),on=all.filter(h=>h.powered).length;
+    const sh=demOf(c)-capOf(c),short=sh>0;st.short[c]=short;if(!previewing) checkShort(c,short);
+    let el=box.children[c];if(!el){el=document.createElement('span');el.innerHTML=`${TYPE_ICONS[c]}<b></b><i hidden></i>`;el.style.color=`var(${NET_VARS[c]})`;box.append(el)}
+    el.className='lg'+(short?' short':'');el.title=`${TYPES[c].name}: ${TYPES[c].volt}${short?` · ${pl(sh,'pip')} short`:''}`;
+    const b=el.querySelector('b'),i=el.querySelector('i'),t=short?`short\u00a0${sh}`:'';
+    if(b.textContent!==`${on}/${all.length}`)b.textContent=`${on}/${all.length}`;
+    if(i.textContent!==t){i.textContent=t;i.hidden=!short;i.classList.remove('pop');if(short&&!reduceMotion){void i.offsetWidth;i.classList.add('pop')}}}
+   if(box.offsetHeight!==legendH){legendH=box.offsetHeight;placeNotices()}}
   updateMoney();$('score').classList.toggle('debt',st.money<0);
   if(cardPlant) updatePlantCard();
-  if(!tut&&!st.over){updateAlert();checkHints();pumpHint();pumpNews()}
+  if(!st.over){updateAlert();checkLessons();pumpNews()}
 }
 // a phone: the top bar has no room for the long star text
 const narrowHud=matchMedia('(max-width:440px)');
@@ -1980,8 +2106,9 @@ function updateMoney(){
   if(netFlash&&netFlash.st===st&&now<netFlash.until){const d=net-netFlash.base;if(d!==0){v=d;flash=true}}
   const html=`<b>${signed$(v)}</b><small>/wk</small><span class="car" aria-hidden="true">▾</span>`;
   if(chip.innerHTML!==html){chip.innerHTML=html;if(flash){chip.classList.remove('flash');void chip.offsetWidth;chip.classList.add('flash')}}
-  chip.classList.toggle('loss',v<0);
-  const say=flash?`Profit a week changed by ${signed$(v)}`:`Profit a week at today's rate: ${signed$(net)}. Tap for the details.`;
+  const dimN=houses.filter(h=>!h.powered&&h.share>0).length,risk=dimN>0&&(dimN*2>houses.length||houses.some(h=>!h.powered&&h.b>=.5));
+  chip.classList.toggle('loss',v<0);chip.classList.toggle('warn',v>=0&&!flash&&risk);
+  const say=flash?`Profit a week changed by ${signed$(v)}`:`Profit a week at today's rate: ${signed$(net)}.`+(risk?` ${pl(dimN,'customer')} dim: they pay less and go dark.`:'')+' Tap for the details.';
   if(chip.getAttribute('aria-label')!==say)chip.setAttribute('aria-label',say);
   const d=Math.min(6,Math.floor(Math.min(WEEK,st.weekT)/WEEK*7)),when=`Week ${st.week} · ${DAYS[d]}`;
   if($('wkWhen').textContent!==when)$('wkWhen').textContent=when;
@@ -2000,7 +2127,7 @@ function updateMoney(){
 function fillBreakdown(net){
   const mul=st.allLit?ECON.allLit:1,b=weekBill();let base=0,rows='';
   for(let c=0;c<st.colors;c++){const hs=houses.filter(h=>h.color===c),lit=hs.filter(h=>h.powered).length,dim=hs.filter(h=>!h.powered&&h.share>0).length,wait=hs.length-lit-dim;
-    const pay=hs.reduce((a,h)=>a+ECON.pay*WEEK*payOf(h)*(h.powered?1:(h.share||0)),0);base+=pay;
+    const pay=hs.reduce((a,h)=>a+ECON.pay*WEEK*payOf(h)*payShare(h),0);base+=pay;
     rows+=`<div class="r"><span>${TYPES[c].name}: ${lit} lit${dim?`, <span class="dim">${dim} dim</span>`:''}${wait?`, ${wait} dark`:''}</span><b class="pos">+${nb$(pay)}</b></div>`}
   let sq=0,br=0,xs=0;for(let i=0;i<N;i++){sq+=wires[i].length;if(bridge[i])br++;if(cross[i])xs++}
   const pips=plants.reduce((a,p)=>a+p.cap,0),spare=pips-plants.reduce((a,p)=>a+p.load,0),cp=cheapestUp();
@@ -2011,8 +2138,8 @@ function fillBreakdown(net){
     `<div class="r"><span>Plants: ${plants.length}, ${pl(pips,'pip')}</span><b class="neg">−${nb$(b.plants)}</b>${spare>0?`<small>${pl(spare,'spare pip')}: ${nb$(spare*UPKEEP.pip)} of this</small>`:''}</div>`+
     (b.fuel?`<div class="r"><span>Fuel</span><b class="neg">−${nb$(b.fuel)}</b></div>`:'')+
     `<div class="sep"></div>`+
-    `<div class="r tot"><span>Profit a week</span><b class="${net<0?'neg':'pos'}">${nbs$(net)}</b></div>`+
-    (st.week===1?'<div class="r"><small>Week 1 has no bills. Bills start in week 2.</small></div>':'')+
+    `<div class="r tot"><span>${st.week===1?'Profit in week 1':'Profit a week'}</span><b class="${net<0?'neg':'pos'}">${nbs$(net)}</b></div>`+
+    (st.week===1?`<div class="r"><small>Week 1 has no bills. From week 2, the bills above make it ${nbs$(Math.round(incomeRate()*WEEK-b.total))} a week.</small></div>`:'')+
     `<div class="nx">${cp?`Next +2 pips: <b>${nb$(upCost(cp))}</b>${upsOf(cp)>0?' (the cheapest plant)':''}`:`All plants at the max (${ECON.upMax} upgrades)`} · new plant: <b>${nb$(plantCost())}</b> (+${Math.round((ECON.plantMul-1)*100)}% each)</div>`+
     `<div class="tip">${bestAction()}</div>`+(st.lastW?`<button type="button" class="linkbtn stl" data-stmt>Week ${st.lastW.wk} statement</button>`:'');
   if($('brk').innerHTML!==html)$('brk').innerHTML=html;
@@ -2020,11 +2147,14 @@ function fillBreakdown(net){
 function toggleBreakdown(open){
   const pop=$('brk');open=open===undefined?pop.hidden:open;
   pop.hidden=!open;$('net').setAttribute('aria-expanded',String(open));document.querySelector('.bar').classList.toggle('brkopen',open);if(open)updateMoney();
+  // the alert and the breakdown use the same place: the alert waits while the breakdown is open, and comes back after
+  if(open&&!$('alert').hidden){$('alert').hidden=true;alertKey='';placeNotices()}
+  if(!open&&st&&!st.over&&$('intro').hidden)updateHud();
 }
 // a tap on the chip: the new weekly statement first, if the player has not read it; else the breakdown
 $('net').onclick=e=>{e.stopPropagation();
   if(!$('stmt').hidden&&$('stmt').dataset.kept){closeStatement();return}
-  if(st&&st.stmtNew&&st.lastW&&!tut){stmtRead();showStatement(st.lastW,true);return}
+  if(st&&st.stmtNew&&st.lastW){stmtRead();showStatement(st.lastW,true);return}
   toggleBreakdown()};
 $('brk').addEventListener('click',e=>{if(e.target.closest('[data-stmt]')&&st.lastW){e.stopPropagation();stmtRead();showStatement(st.lastW,true)}});
 addEventListener('pointerdown',e=>{if(!$('brk').hidden&&!e.target.closest('#net,#brk'))toggleBreakdown(false)},true);
@@ -2033,7 +2163,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('brk').hidden)toggleBreak
 /* ---------- the alert: one at a time ----------
    Debt first, then new customers. A short colour gets no alert: the map, the legend and the Plant tile show it.
    The alert waits while another message shows, and it never moves the camera (it floats over the map). */
-let alertKey='';
+let alertKey='',alertLesson=false;
 function pickAlert(){
   if(st.money>=0) st.debtNo=false;
   if(st.money<0&&!st.debtNo) return 'debt';
@@ -2043,18 +2173,25 @@ function pickAlert(){
 // the feedback notices sit under the alert, so they never cover it
 function placeNotices(){
   const a=$('alert'),n=$('notices');
-  n.style.top=a.hidden?'':Math.round(a.getBoundingClientRect().bottom+6)+'px';
+  // with no alert, under the bar when the legend takes two lines (a phone with 4 colours)
+  const bar=document.querySelector('.bar').getBoundingClientRect().bottom+6,base=parseFloat(getComputedStyle(n).getPropertyValue('--top'))||0;
+  n.style.top=!a.hidden?Math.round(a.getBoundingClientRect().bottom+6)+'px':bar>base?Math.round(bar)+'px':'';
 }
 function updateAlert(){
   const el=$('alert'),k=pickAlert();
   if(!k){if(!el.hidden){el.hidden=true;alertKey='';placeNotices()}return}
   if(el.hidden&&msgBusy('alert'))return;
   const net=netWeek();let html='',cls='alert';
+  // two lessons live in the alert, once for each player: the first debt, and the first new colour
+  const lid=k==='debt'?'debt':'color';
+  if(k!==alertKey){alertLesson=!learned.has(lid)&&!previewing&&!botMode;if(alertLesson)markLearned(lid)}
   if(k==='debt'){
-    html=`<b>In debt.</b> You cannot build until your cash is above $0. `+(net>0?`At ${nbs$(net)} a week: ${timeTo(-st.money,net)}.`:`<span class="mu">Your profit a week is below zero: erase cable that lights no home, or sell a spare plant.</span>`);
+    html=`<b>In debt.</b> You cannot build until your cash is above $0. `+(net>0?`At ${nbs$(net)} a week: ${timeTo(-st.money,net)}.`:`<span class="mu">Your profit a week is below zero: erase cable that lights no home, or sell a spare plant.</span>`)+
+      (alertLesson?`<br><span class="mu">Debt does not end the run: only a dark customer does.</span>`:'');
   }else{
     const c=+k.slice(3),T=TYPES[c];cls+=' info';
-    html=`<b>New customers: ${T.name.toLowerCase()}.</b> Cable them to the ${COLOR_NAMES[c]} plant. A ${T.one} pays ${T.pay}× a home and needs ${pl(T.demand,'pip')}.<br><button class="fix" data-act="ok">Got it</button>`;
+    html=`<b>New customers: ${T.name.toLowerCase()}.</b> Cable them to the ${COLOR_NAMES[c]} plant. A ${T.one} pays ${T.pay}× a home and needs ${pl(T.demand,'pip')}.`+
+      (alertLesson?`<br><span class="mu">${cap1(COLOR_NAMES[c])} cable serves only ${COLOR_NAMES[c]} customers.</span>`:'')+`<br><button class="fix" data-act="ok">Got it</button>`;
   }
   html+=`<button class="ax" data-act="x" aria-label="Close">✕</button>`;
   if(el.className!==cls)el.className=cls;
@@ -2071,36 +2208,6 @@ $('alert').addEventListener('click',e=>{
 });
 
 /* ---------- drawing ---------- */
-// Tutorial night: a dark layer over the map with soft holes of light cut out around plants and homes.
-// A lit home opens a wide warm hole, so connecting it visibly pushes the night back.
-const nightCv=document.createElement('canvas'),nightCtx=nightCv.getContext('2d');
-function drawTutorialLayer(now){
-  const T=tut;T.night+=((T.nightTarget??T.night)-T.night)*Math.min(1,dtDraw*1.2);
-  const w=cv.width,hh=cv.height;if(nightCv.width!==w||nightCv.height!==hh){nightCv.width=w;nightCv.height=hh}
-  const n=nightCtx,k=view.s*DPR,P=(x,y)=>{const q=worldToScreen(x,y,.3);return [q[0]*DPR,q[1]*DPR]};
-  n.globalCompositeOperation='source-over';n.clearRect(0,0,w,hh);
-  n.fillStyle=`rgba(8,12,30,${T.night})`;n.fillRect(0,0,w,hh);
-  n.globalCompositeOperation='destination-out';
-  const hole=(x,y,R,a)=>{const [X,Y]=P(x,y),g=n.createRadialGradient(X,Y,0,X,Y,R*k);g.addColorStop(0,`rgba(0,0,0,${a})`);g.addColorStop(1,'rgba(0,0,0,0)');n.fillStyle=g;n.beginPath();n.arc(X,Y,R*k,0,7);n.fill()};
-  for(const p of plants) hole(p.x+.5,p.y+.5,1.3,0.9);
-  for(const h of houses){const L=h.vis??0;hole(h.x+.5,h.y+.5,0.7+1.9*L,0.35+0.65*L)}
-  ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(nightCv,0,0);ctx.restore();
-  // ghost hint: a dashed path and a fingertip that travels from where to start to where to end
-  if(T.ghost&&!drag){
-    const [[ax,ay],[bx,by]]=T.ghost,pts=[[ax+.5,ay+.5],[bx+.5,ay+.5],[bx+.5,by+.5]];
-    const segs=[Math.abs(bx-ax),Math.abs(by-ay)],tot=(segs[0]+segs[1])||1;
-    const cyc=((now/1000)%2.6)/2.6,p=reduceMotion?1:Math.min(1,cyc/0.75);
-    const d=p*tot;let px,py;
-    if(d<=segs[0]){px=pts[0][0]+Math.sign(bx-ax)*d;py=pts[0][1]}else{px=pts[1][0];py=pts[1][1]+Math.sign(by-ay)*(d-segs[0])}
-    const S=(x,y)=>worldToScreen(x,y,.12);
-    ctx.save();ctx.setLineDash([6,7]);ctx.lineWidth=3;ctx.lineCap='round';ctx.strokeStyle='rgba(255,236,190,0.85)';
-    ctx.beginPath();ctx.moveTo(...S(...pts[0]));ctx.lineTo(...S(...pts[1]));ctx.lineTo(...S(...pts[2]));ctx.stroke();ctx.setLineDash([]);
-    const fade=cyc<0.75?1:Math.max(0,1-(cyc-0.75)/0.25),[fx,fy]=S(px,py);
-    ctx.globalAlpha=reduceMotion?1:fade;ctx.fillStyle='rgba(255,240,205,0.92)';ctx.strokeStyle='rgba(20,24,40,0.55)';ctx.lineWidth=2;
-    ctx.beginPath();ctx.arc(fx,fy,Math.max(9,view.s*0.28),0,7);ctx.fill();ctx.stroke();ctx.restore();
-  }
-}
-const coachSide=()=>matchMedia('(orientation: landscape) and (max-height: 500px)').matches;
 // Customer shapes (centred on the square): a house; a factory with a sawtooth roof and chimney;
 // a tram with its trolley pole; a tall charging post with its cable.
 function bodyPath(t,r){
@@ -2242,14 +2349,14 @@ function draw(now){
   if(st.mode==='plant'&&!st.paused&&!previewing){
     ctx.fillStyle=theme.nets[st.plantColor];ctx.globalAlpha=.16+.05*Math.sin(now/300);
     const c2=st.cam;
-    for(let y=Math.ceil(c2.y0);y<=c2.y1;y++)for(let x=Math.ceil(c2.x0);x<=c2.x1;x++) if(canBuildPlant(x,y)){rr(x+.1,y+.1,.8,.8,.18);ctx.fill()}
+    for(let y=Math.ceil(c2.y0);y<=c2.y1;y++)for(let x=Math.ceil(c2.x0);x<=c2.x1;x++) if(plantSpot(x,y,st.plantColor)){rr(x+.1,y+.1,.8,.8,.18);ctx.fill()}
     ctx.globalAlpha=1;
     if(hover>=0&&inBounds(cx(hover),cy(hover))&&freeLand(cx(hover),cy(hover))&&plantRule(cx(hover),cy(hover))){
       ctx.strokeStyle=theme.danger;ctx.lineWidth=.06;rr(cx(hover)+.08,cy(hover)+.08,.84,.84,.18);ctx.stroke();
     }
   }
   // holding a plant: a ring fills up, then the plant is upgraded
-  if(drag&&drag.hold&&!tut){
+  if(drag&&drag.hold){
     const h=drag.hold,f=Math.min(1,(performance.now()-h.t0)/HOLD_MS),x=h.p.x+.5,y=h.p.y+.5;
     if(f>.15){
       // a plant at the max gets no ring: the hold buys nothing
@@ -2285,7 +2392,6 @@ function draw(now){
   const sway=(i,horiz)=>{const x=cx(i),y=cy(i);return 0.11*(horiz?Math.sin(x*1.7+y*0.9):Math.sin(y*1.7+x*0.9))};
   for(let col=0;col<st.colors;col++){
     const color=theme.nets[col];ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=0.26;
-    if(theme.glow&&waveR<0){ctx.shadowColor=color;ctx.shadowBlur=8}
     ctx.globalAlpha=waveR<0?1:Math.max(0.35,1-overEl*0.5);
     // adjacency of finished links; segments still growing are drawn separately
     const adj=new Map(),add=(a,b)=>{let s=adj.get(a);if(!s)adj.set(a,s=[]);s.push(b)};
@@ -2367,7 +2473,6 @@ function draw(now){
     const pa=Math.min(1,(st.t-p.born)/0.6),ps=reduceMotion?1:easeOutBack(pa);
     ctx.save();ctx.translate(x+.5,y+.5);ctx.scale(ps,ps);ctx.translate(-x-.5,-y-.5);
     ctx.globalAlpha=1-0.6*darkAt(x,y);
-    if(theme.glow&&waveR<0){ctx.shadowColor=color;ctx.shadowBlur=14}
     drawStation(x,y,color,p.load>0&&!reduceMotion&&waveR<0?now/1000:-1);
     // capacity pips
     // capacity pips; homes beyond capacity show as extra red pips
@@ -2391,7 +2496,6 @@ function draw(now){
     // brownout homes sit in between: partly lit, according to their share of power
     let target=h.powered?1:(h.share>0?(0.3+0.45*h.share)*(1-0.5*h.b):0.2*(1-h.b));
     if(waveR>=0) target=target*(1-darkAt(h.x,h.y));
-    if(tut&&!h.powered&&!(h.share>0)) target=0.03; // tutorial: unconnected homes are fully dark
     h.vis=h.vis===undefined?target:h.vis+(target-h.vis)*Math.min(1,dtDraw*5);
     const L=h.vis,lit=Math.max(0,Math.min(1,(L-0.2)/0.8));
     // switch-on bloom: a soft warm light that swells out of the home and settles
@@ -2411,7 +2515,6 @@ function draw(now){
     }
     bodyPath(h.color,r);
     ctx.fillStyle=theme.surface;ctx.fill();
-    if(theme.glow&&lit>0.5){ctx.shadowColor=color;ctx.shadowBlur=16*(lit-0.5)/0.5}
     ctx.fillStyle=color;ctx.globalAlpha=L;ctx.fill();ctx.shadowBlur=0;ctx.globalAlpha=1;
     ctx.strokeStyle=color;ctx.lineWidth=.08;ctx.globalAlpha=0.5+0.5*Math.max(L,0.4);ctx.stroke();bodyExtras(h.color,r);ctx.globalAlpha=1;
     // window: dark when off, warm light when on
@@ -2423,7 +2526,7 @@ function draw(now){
       ctx.fillStyle=theme.bg;rr(-w/2,y0-.085,w,.17,.085);ctx.fill();ctx.strokeStyle=theme.line;ctx.lineWidth=.025;ctx.stroke();
       for(let k=0;k<n;k++){ctx.beginPath();ctx.arc((k-(n-1)/2)*gap,y0,.05,0,7);ctx.fillStyle=k>=TYPES[h.color].demand?theme.ink:color;ctx.fill()}}}
     // time left before this home goes dark
-    if(!h.powered&&waveR<0&&!tut){
+    if(!h.powered&&waveR<0){
       const w=.64,bx=-w/2,by=r+.13;
       ctx.fillStyle=theme.line;rr(bx,by,w,.08,.04);ctx.fill();
       ctx.fillStyle=color;rr(bx,by,Math.max(.02,w*(1-h.b)),.08,.04);ctx.fill();
@@ -2434,7 +2537,6 @@ function draw(now){
   flashes=flashes.filter(f=>f.t>0);
   for(const f of flashes){ctx.strokeStyle=theme.danger;ctx.globalAlpha=f.t*2;ctx.lineWidth=.08;rr(cx(f.i)+.1,cy(f.i)+.1,.8,.8,.18);ctx.stroke();ctx.globalAlpha=1}
   ctx.restore();
-  if(tut) drawTutorialLayer(now);
   // floating bonus text, drawn in screen pixels so it stays crisp at any zoom
   ctx.font='600 13px "IBM Plex Mono",ui-monospace,monospace';ctx.textAlign='center';ctx.lineJoin='round';
   for(const f of floats){
@@ -2449,18 +2551,26 @@ function draw(now){
 /* ---------- 3D view ----------
    The town is drawn with three.js in the survey map style, from a fixed camera angle. The game logic is
    unchanged: every frame the scene is brought in line with the game state. A transparent 2D canvas on top
-   keeps the tutorial night, the floating money and the upgrade label. The 2D renderer above still draws
+   keeps the floating money and the upgrade label. The 2D renderer above still draws
    the small city pictures in the menu. */
 const T3=THREE;
 const ELEV=48*Math.PI/180,SE=Math.sin(ELEV),CE=Math.cos(ELEV);
 const glcv=document.createElement('canvas');glcv.id='gl';glcv.setAttribute('aria-hidden','true');stage.insertBefore(glcv,cv);
 const R3=new T3.WebGLRenderer({canvas:glcv,antialias:true});
 R3.shadowMap.enabled=true;R3.shadowMap.type=T3.PCFSoftShadowMap;
+// The shadow map is drawn again only when a caster changes (a build, an erase, a growth, a cable, the sun's
+// frame), and every SHADOW_STEP seconds for the turning wheels and blades. Most frames skip the shadow pass.
+R3.shadowMap.autoUpdate=false;
+const SHADOW_STEP=.5;let shadowDirty=true,shadowAt=-1e9,sunKey='';
+const shadowsChanged=()=>{shadowDirty=true};
+// parsed colours, kept: Color.set(string) parses the string each time
+const PCOL=new Map();
+const pcol=s=>{let c=PCOL.get(s);if(!c){c=new THREE.Color(s);PCOL.set(s,c)}return c};
 const scene=new T3.Scene(),FOV=30,cam3=new T3.PerspectiveCamera(FOV,1,.1,500);scene.fog=new T3.Fog(0xffffff,40,120);
 const hemi=new T3.HemisphereLight(0xffffff,0x8a958f,.62);scene.add(hemi);
 const sun=new T3.DirectionalLight(0xffffff,.5);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0008;scene.add(sun);scene.add(sun.target);
 const world=new T3.Group();scene.add(world);
-onResize=()=>{R3.setPixelRatio(DPR);R3.setSize(W,H,false)};onResize();
+onResize=()=>{R3.setPixelRatio(DPR);R3.setSize(W,H,false);shadowsChanged()};onResize();
 
 const _v=new T3.Vector3(),_d=new T3.Vector3(),_w=new T3.Vector3(),cA=new T3.Color(),cB=new T3.Color();
 function worldToScreen(x,z,h=0){_w.set(x,h+groundAt(x,z),z).project(cam3);return [(_w.x+1)/2*W,(1-_w.y)/2*H]}
@@ -2470,21 +2580,23 @@ function screenToWorld(px,py){const nx=px/W*2-1,ny=-(py/H*2-1);_v.set(nx,ny,-1).
 
 /* materials follow the theme: each remembers its palette key */
 const MREG=[],SHARED={};
-// building walls: paper white by day, a lifted slate at night so the buildings still read
-const colKey=k=>k.startsWith('net')?theme.nets[+k[3]]:k==='glass'?'#fff1c2':k==='wall'?(theme.glow?'#4f5d66':theme.surface):k==='tree'?(theme.glow?'#2c3b35':'#c4d0bd'):k==='pipFree'?(theme.glow?'#4a5c63':theme.line):theme[k];
+// building walls: the paper white of the panels (dimmed with the palette in dark mode); lit windows keep their warm light
+const colKey=k=>k.startsWith('net')?theme.nets[+k[3]]:k==='glass'?'#fff1c2':k==='wall'?theme.surface:k==='tree'?theme.tree:k==='pipFree'?theme.line:theme[k];
 function IM(k,o={}){const m=new T3.MeshStandardMaterial(Object.assign({roughness:.85,metalness:0,flatShading:true},o));m.color.set(colKey(k));m.userData.k=k;MREG.push(m);return m}
-const SM=k=>SHARED[k]||(SHARED[k]=IM(k));
+// a shared material is the same for all buildings: their parts can be drawn as one batch (see BATCHES)
+const shareM=m=>(m.userData.shared=true,m);
+const SM=k=>SHARED[k]||(SHARED[k]=shareM(IM(k)));
 const CABLE=[0,1,2,3].map(c=>IM('net'+c,{roughness:.45,flatShading:false,transparent:true}));
 // Capacity pips: flat colours on a small plate, drawn after everything else and over it (no depth test),
-// so a water wheel, a coal pile or the home in front never hides them. Free pips get a lighter slate at night.
+// so a water wheel, a coal pile or the home in front never hides them.
 function PM(k,opacity=1){const m=new T3.MeshBasicMaterial({transparent:true,opacity,depthTest:false,depthWrite:false,fog:false});m.color.set(colKey(k));m.userData.k=k;MREG.push(m);return m}
 const PIP={plate:PM('surface',.92),edge:PM('line'),ink:PM('ink'),free:PM('pipFree'),danger:PM('danger'),over:PM('danger',.45)};
-let groundDirty=true,groundKey='';
+for(const m of Object.values(PIP))shareM(m);
+let groundDirty=true,groundKey='',waterRef=null,waterCity=-1;
 onTheme=()=>{
   for(const m of MREG)m.color.set(colKey(m.userData.k));
-  CABLE.forEach((m,c)=>{m.emissive.set(theme.glow?theme.nets[c]:'#000');m.emissiveIntensity=theme.glow?.35:0});
-  R3.setClearColor(theme.fog);scene.fog.color.set(theme.fog);hemi.groundColor.set(theme.glow?0x202a30:0x8a958f);hemi.intensity=theme.glow?.72:.62;
-  groundDirty=true;cSig='';
+  R3.setClearColor(theme.fog);scene.fog.color.set(theme.fog);
+  groundDirty=true;cSig='';shadowsChanged();
 };
 
 /* geometry helpers */
@@ -2532,7 +2644,7 @@ const STATION={
     return (t,run)=>{hub.rotation.z=run&&!reduceMotion?-t*2.2:.4}},
   nuclear(g,c){lot(g);const N='net'+c;
     const tower=G('nu-t',()=>{const pts=[];for(let i=0;i<=12;i++){const y=i/12*.82;pts.push(new T3.Vector2(.14+.55*Math.pow(y-.56,2),y))}return new T3.LatheGeometry(pts,24)});
-    mesh(tower,SHARED['surface2']||(SHARED['surface2']=IM('wall',{side:T3.DoubleSide})),-.18,.04,-.08,g);
+    mesh(tower,SHARED['surface2']||(SHARED['surface2']=shareM(IM('wall',{side:T3.DoubleSide}))),-.18,.04,-.08,g);
     mesh(G('nu-band',()=>new T3.TorusGeometry(.163,.012,6,24)),SM(N),-.18,.74,-.08,g,false).rotation.x=Math.PI/2;
     mesh(G('nu-r',()=>cyl(.17,.17,.24,22)),SM(N),.25,.16,.05,g);
     mesh(G('nu-d',()=>new T3.SphereGeometry(.17,22,10,0,Math.PI*2,0,Math.PI/2)),SM('wall'),.25,.28,.05,g);
@@ -2579,10 +2691,19 @@ const WATER_Y=-.12,MARGIN=14,RES=4,GW=(COLS+2*MARGIN)*RES+1,GH=(ROWS+2*MARGIN)*R
 let cellH=new Float32Array(N),eFn=()=>0,terrainKey='',tW=new Float32Array(GW*GH),contourPts=[],treePos=[];
 const terrainGeo=new T3.PlaneGeometry(COLS+2*MARGIN,ROWS+2*MARGIN,GW-1,GH-1);terrainGeo.rotateX(-Math.PI/2);terrainGeo.translate(COLS/2,0,ROWS/2);
 terrainGeo.setAttribute('color',new T3.BufferAttribute(new Float32Array(GW*GH*3),3));
-const terrainMesh=new T3.Mesh(terrainGeo,new T3.MeshStandardMaterial({vertexColors:true,roughness:.95,metalness:0}));terrainMesh.receiveShadow=true;world.add(terrainMesh);
+// The fog at the edge of the town follows the camera's area in the shader: the vertex colours hold only the
+// paper and the river bed, so a camera move repaints nothing.
+const TFOG={uCam:{value:new T3.Vector4()},uFog:{value:new T3.Color()}};
+// aClear (0 to 1, set in paintTerrain): how far a vertex is inside bought land, which is paper too.
+// A geometry without the attribute reads 0, so only the rectangle counts.
+function edgeFog(m,k){m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,TFOG,{uK:{value:k}});
+  sh.vertexShader='uniform vec4 uCam;uniform vec3 uFog;uniform float uK;attribute float aClear;\n'+sh.vertexShader.replace('#include <color_vertex>',
+    '#include <color_vertex>\n{vec2 wq=(modelMatrix*vec4(position,1.)).xz;vec2 dd=max(max(uCam.xy-wq,wq-uCam.zw),0.);vColor.rgb=mix(vColor.rgb,uFog,uK*min(smoothstep(0.,1.4,length(dd)),1.-aClear));}')};
+  m.customProgramCacheKey=()=>'edgeFog'+k;return m}
+const terrainMesh=new T3.Mesh(terrainGeo,edgeFog(new T3.MeshStandardMaterial({vertexColors:true,roughness:.95,metalness:0}),.72));terrainMesh.receiveShadow=true;world.add(terrainMesh);
 const waterMesh=new T3.Mesh(new T3.PlaneGeometry(COLS+2*MARGIN+60,ROWS+2*MARGIN+60),new T3.MeshStandardMaterial({roughness:.22,metalness:.15,transparent:true,opacity:.9}));
 waterMesh.rotation.x=-Math.PI/2;waterMesh.position.set(COLS/2,WATER_Y,ROWS/2);waterMesh.receiveShadow=true;world.add(waterMesh);
-const contourGeo=new T3.BufferGeometry(),contourL=new T3.LineSegments(contourGeo,new T3.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.85,depthWrite:false}));world.add(contourL);
+const contourGeo=new T3.BufferGeometry(),contourL=new T3.LineSegments(contourGeo,edgeFog(new T3.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.85,depthWrite:false}),.75));world.add(contourL);
 const dotsM=new T3.InstancedMesh(G('gdot',()=>{const g=new T3.CircleGeometry(.05,10);g.rotateX(-Math.PI/2);return g}),new T3.MeshBasicMaterial(),N);dotsM.count=0;dotsM.frustumCulled=false;world.add(dotsM);
 const treeTop=new T3.InstancedMesh(G('tree',()=>new T3.ConeGeometry(.24,.62,7)),IM('tree'),900),treeTrunk=new T3.InstancedMesh(G('trunk',()=>cyl(.04,.05,.16,6)),SM('muted'),900);
 for(const m of [treeTop,treeTrunk]){m.count=0;m.castShadow=true;m.frustumCulled=false;world.add(m)}
@@ -2591,7 +2712,7 @@ const clampI=(v,n)=>Math.max(0,Math.min(n-1,v));
 const groundAt=(x,z)=>cellH[idx(clampI(Math.floor(x),COLS),clampI(Math.floor(z),ROWS))];
 const ss=(a,b,t)=>{t=Math.max(0,Math.min(1,(t-a)/(b-a)));return t*t*(3-2*t)};
 function buildTerrain(){
-  let seed=0;for(const ch of (tut?'tutorial':city().id))seed=(seed*31+ch.charCodeAt(0))>>>0;
+  let seed=0;for(const ch of city().id)seed=(seed*31+ch.charCodeAt(0))>>>0;
   const rand=()=>{seed=(seed+0x6D2B79F5)>>>0;let t=seed;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};
   const span=Math.max(COLS,ROWS)+2*MARGIN+6,sm=t=>t*t*(3-2*t);
   const layers=[[7,1],[3.5,.45],[1.8,.18]].map(([s,a])=>{const w=Math.ceil(span/s)+2,v=[];for(let k=0;k<w*w;k++)v.push(rand());return {s,a,w,v}});
@@ -2604,7 +2725,7 @@ function buildTerrain(){
   const D=(x,y)=>Math.min(9,dist[idx(clampI(x,COLS),clampI(y,ROWS))]),Wc=(x,y)=>water[idx(clampI(x,COLS),clampI(y,ROWS))];
   const bil=(f,x,z,lin)=>{const gx=x-.5,gz=z-.5,ix=Math.floor(gx),iz=Math.floor(gz),fx=lin?gx-ix:sm(gx-ix),fz=lin?gz-iz:sm(gz-iz);return (f(ix,iz)*(1-fx)+f(ix+1,iz)*fx)*(1-fz)+(f(ix,iz+1)*(1-fx)+f(ix+1,iz+1)*fx)*fz};
   // the river follows the city's real water outline (the squares are sampled from the same shape), smoothed a little
-  const wf=tut?null:city().water,O=[-.45,-.15,.15,.45];
+  const wf=city().water,O=[-.45,-.15,.15,.45];
   const wAt=(x,z)=>{if(!wf)return 0;let n=0;for(const dx of O)for(const dz of O)if(wf(x+dx-COLS/2,z+dz-ROWS/2))n++;return ss(.25,.75,n/16)};
   // land height: the raw hills, then each square's own height, interpolated so the ground passes exactly through
   // the centre of every square and buildings always stand on it, never sunk into a bank or hidden by a slope
@@ -2639,7 +2760,7 @@ function buildTerrain(){
   const cp=new Float32Array(contourPts.length/4*3);for(let k=0,m=0;k<contourPts.length;k+=4){cp[m++]=contourPts[k];cp[m++]=contourPts[k+1];cp[m++]=contourPts[k+2]}
   contourGeo.setAttribute('position',new T3.BufferAttribute(cp,3));contourGeo.setAttribute('color',new T3.BufferAttribute(new Float32Array(cp.length),3));contourGeo.computeBoundingSphere();
   // trees on the land around the town; they make way as the town grows
-  treePos=[];const hasPipe=city().pipe&&!tut;
+  treePos=[];const hasPipe=city().pipe;
   for(let k=0;k<1400&&treePos.length<900;k++){const x=-MARGIN+rand()*(COLS+2*MARGIN),z=-MARGIN+rand()*(ROWS+2*MARGIN);
     if(wMask(x,z)>.02||(hasPipe&&pipeNear(x,z)))continue;const cl=rand()<.6;treePos.push({x,z,y:eFn(x,z),s:.7+rand()*.6,r:rand()*6});
     if(cl)for(let m=0;m<2&&treePos.length<900;m++){const x2=x+(rand()-.5)*1.2,z2=z+(rand()-.5)*1.2;if(wMask(x2,z2)<.02&&!(hasPipe&&pipeNear(x2,z2)))treePos.push({x:x2,z:z2,y:eFn(x2,z2),s:.6+rand()*.5,r:rand()*6})}}
@@ -2656,22 +2777,34 @@ function buildTerrain(){
 function pipeNear(x,z){const P=city().pipe;for(let k=0;k<P.length-1;k++){const [ax,ay]=P[k],[bx,by]=P[k+1];if(segDist(x-COLS/2-.5,z-ROWS/2-.5,ax,ay,bx,by)<.8)return true}return false}
 // colours: survey paper inside the town, fog outside it, a darker bed under the water; repainted as the town grows
 function paintTerrain(){
-  const c=st.cam,bg=new T3.Color(theme.bg),fog=new T3.Color(theme.fog).lerp(new T3.Color(theme.muted),theme.glow?.04:.1),we=new T3.Color(theme.waterEdge),mu=new T3.Color(theme.muted);
-  const out=(x,z)=>{const dx=Math.max(c.x0-.15-x,x-(c.x1+1.15),0),dz=Math.max(c.y0-.15-z,z-(c.y1+1.15),0);return ss(0,1.4,Math.hypot(dx,dz))};
+  const bg=new T3.Color(theme.bg),we=new T3.Color(theme.waterEdge),mu=new T3.Color(theme.muted);
+  TFOG.uFog.value.set(theme.fog).lerp(mu,.1);
+  // the fog at the town's rectangle is a shader uniform (edgeFog); bought land squares are paper too:
+  // aClear holds 1 minus their fog, so the shader keeps the lower fog of the two
+  const b0=st.bounds,own=st.land&&st.land.length?ownedMap():null;
+  const inC=(x,z)=>x>=b0.x0&&x<=b0.x1&&z>=b0.y0&&z<=b0.y1;
+  const landOut=(x,z)=>{let o=1;const X=Math.floor(x),Z=Math.floor(z);
+    for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){const u=X+dx,v=Z+dz;if(u<0||v<0||u>=COLS||v>=ROWS||!own[idx(u,v)]||inC(u,v))continue;
+      const ex=Math.max(u-.15-x,x-(u+1.15),0),ez=Math.max(v-.15-z,z-(v+1.15),0);o=Math.min(o,ss(0,1.4,Math.hypot(ex,ez)))}
+    return o};
+  const clearAttr=(geo,n,at)=>{let a=geo.attributes.aClear;if(!own&&!a)return;
+    if(!a||a.count!==n){a=new T3.BufferAttribute(new Float32Array(n),1);geo.setAttribute('aClear',a)}
+    for(let k=0;k<n;k++)a.array[k]=own?1-landOut(...at(k)):0;a.needsUpdate=true};
+  clearAttr(terrainGeo,GW*GH,k=>[-MARGIN+(k%GW)/RES,-MARGIN+Math.floor(k/GW)/RES]);
+  if(contourGeo.attributes.color)clearAttr(contourGeo,contourPts.length/4,m=>[contourPts[m*4],contourPts[m*4+2]]);
   const col=terrainGeo.attributes.color;
-  for(let j=0;j<GH;j++)for(let i=0;i<GW;i++){const k=j*GW+i,x=-MARGIN+i/RES,z=-MARGIN+j/RES;
-    cA.copy(bg);if(tW[k]>0)cA.lerp(we,Math.min(1,tW[k]*1.3));cA.lerp(fog,.72*out(x,z));col.setXYZ(k,cA.r,cA.g,cA.b)}
+  for(let k=0;k<GW*GH;k++){cA.copy(bg);if(tW[k]>0)cA.lerp(we,Math.min(1,tW[k]*1.3));col.setXYZ(k,cA.r,cA.g,cA.b)}
   col.needsUpdate=true;
   const cc=contourGeo.attributes.color;
-  if(cc){for(let k=0,m=0;k<contourPts.length;k+=4,m++){cA.copy(bg).lerp(mu,contourPts[k+3]?.42:.2).lerp(fog,.75*out(contourPts[k],contourPts[k+2]));cc.setXYZ(m,cA.r,cA.g,cA.b)}cc.needsUpdate=true}
+  if(cc){for(let k=0,m=0;k<contourPts.length;k+=4,m++){cA.copy(bg).lerp(mu,contourPts[k+3]?.42:.2);cc.setXYZ(m,cA.r,cA.g,cA.b)}cc.needsUpdate=true}
   // grid dots on the town's land squares
   const M4=new T3.Matrix4();let n=0;
   for(let i=0;i<N;i++)if(!water[i]&&inBounds(cx(i),cy(i))){M4.makeTranslation(cx(i)+.5,cellH[i]+.006,cy(i)+.5);dotsM.setMatrixAt(n++,M4)}
   dotsM.count=n;dotsM.instanceMatrix.needsUpdate=true;dotsM.material.color.set(theme.line);
   const b=st.bounds,Q=new T3.Quaternion(),S=new T3.Vector3(),P3=new T3.Vector3(),Y=new T3.Vector3(0,1,0);
-  treePos.forEach((t,k)=>{const inside=t.x>b.x0-.6&&t.x<b.x1+1.6&&t.z>b.y0-.6&&t.z<b.y1+1.6,s=inside?0:t.s;Q.setFromAxisAngle(Y,t.r);
+  treePos.forEach((t,k)=>{const inside=(t.x>b.x0-.6&&t.x<b.x1+1.6&&t.z>b.y0-.6&&t.z<b.y1+1.6)||(own&&[[0,0],[-.6,0],[.6,0],[0,-.6],[0,.6]].some(([u,v])=>{const X=Math.floor(t.x+u),Z=Math.floor(t.z+v);return X>=0&&Z>=0&&X<COLS&&Z<ROWS&&own[idx(X,Z)]})),s=inside?0:t.s;Q.setFromAxisAngle(Y,t.r);
     S.set(s,s,s);P3.set(t.x,t.y+.39*s,t.z);M4.compose(P3,Q,S);treeTop.setMatrixAt(k,M4);P3.set(t.x,t.y+.08*s,t.z);M4.compose(P3,Q,S);treeTrunk.setMatrixAt(k,M4)});
-  treeTop.instanceMatrix.needsUpdate=treeTrunk.instanceMatrix.needsUpdate=true;
+  treeTop.instanceMatrix.needsUpdate=treeTrunk.instanceMatrix.needsUpdate=true;treeHid={i:-1,k:[]};shadowsChanged();// the ghost hides them again
   waterMesh.material.color.set(theme.water);
 }
 
@@ -2703,8 +2836,8 @@ function respawn(s){
   return false;
 }
 function updateStreaks(dt){
-  if(reduceMotion||!waterPts.length||tut){streakM.count=0;return}
-  streakM.material.color.set(theme.glow?'#8fc0da':'#ffffff');streakM.material.opacity=theme.glow?.32:.6;const M4=new T3.Matrix4(),Q=new T3.Quaternion(),S=new T3.Vector3(1,1,1),P=new T3.Vector3(),Y=new T3.Vector3(0,1,0);
+  if(reduceMotion||!waterPts.length){streakM.count=0;return}
+  streakM.material.color.copy(pcol(theme.surface));streakM.material.opacity=.6;const M4=new T3.Matrix4(),Q=new T3.Quaternion(),S=new T3.Vector3(1,1,1),P=new T3.Vector3(),Y=new T3.Vector3(0,1,0);
   const K=(FLOW[city().id]&&FLOW[city().id].k)||1;let n=0;
   for(const s of SK){
     if(s.t>=s.life||eFn(s.x,s.z)>WATER_Y-.06){if(!respawn(s))continue}
@@ -2720,7 +2853,8 @@ function updateStreaks(dt){
 /* ---------- cables: smooth tubes through the squares, rebuilt when the network changes ---------- */
 const cableG=new T3.Group();world.add(cableG);
 let cSig='',cData=[],pulseCurves=[],lastEnerg=null;
-const pulseM=new T3.InstancedMesh(new T3.SphereGeometry(.055,8,6),new T3.MeshBasicMaterial({color:0xffffff}),4000);pulseM.count=0;pulseM.frustumCulled=false;world.add(pulseM);
+// a current pulse is a flat white disc of 8 triangles that faces the camera: unlit, it looks the same as a ball
+const PULSE_R=.055,pulseM=new T3.InstancedMesh(new T3.CircleGeometry(PULSE_R,8),new T3.MeshBasicMaterial({color:0xffffff}),4000);pulseM.count=0;pulseM.frustumCulled=false;world.add(pulseM);
 // at a crossover the upper cable jumps the lower one in a high arch (an upside-down U): it lifts from about
 // one square before the crossover, peaks over it and comes down one square after; the lower cable runs straight
 // through at its usual height, clear above the flat pad, so it stays in sight under the arch
@@ -2754,9 +2888,30 @@ function smooth(pts){
   return out;
 }
 function curveOf(pts){const v=[];for(const p of pts){const q=new T3.Vector3(p[0],p[1],p[2]);if(!v.length||v[v.length-1].distanceTo(q)>1e-3)v.push(q)}return v.length>1?new T3.CatmullRomCurve3(v,false,'catmullrom',.5):null}
-function cableSig(){let h=links.size;for(const k of links)h=(Math.imul(h,31)+k)|0;let x=0;for(let i=0;i<N;i++){if(cross[i])x=(Math.imul(x,7)+i)|0;if(bridge[i])x=(Math.imul(x,5)+i+1)|0}return h+':'+x+':'+st.colors}
+/* The cable network is drawn as a few merged meshes: for each colour the tubes and the joints, and for each
+   shared material the crossover pads, posts and caps and the bridge parts. Each part is put in its bucket with its
+   own place, then each bucket becomes one geometry. The merged meshes are built again only when the network
+   changes (see cSig), and emptyGroup frees the old ones. */
+const _cO=new T3.Object3D();
+function cablePart(B,geo,mat,x,y,z,shadow,recv=true,ry=0,sy=1,pm=null,temp=false){
+  _cO.position.set(x,y,z);_cO.rotation.set(0,ry,0);_cO.scale.set(1,sy,1);_cO.updateMatrix();const M=_cO.matrix.clone();if(pm)M.premultiply(pm);
+  const k=mat.id+':'+shadow+':'+recv;let b=B.get(k);if(!b)B.set(k,b={mat,shadow,recv,parts:[]});b.parts.push({geo,M,temp});
+}
+// one geometry from many parts, each moved by its own matrix (position and normal only: the cable materials use no texture)
+function mergeParts(parts){
+  let nv=0,ni=0;for(const {geo} of parts){const c=geo.attributes.position.count;nv+=c;ni+=geo.index?geo.index.count:c}
+  const P=new Float32Array(nv*3),Nr=new Float32Array(nv*3),I=nv>65535?new Uint32Array(ni):new Uint16Array(ni),nm=new T3.Matrix3(),t=new T3.Vector3();
+  let v=0,i=0;
+  for(const {geo,M} of parts){const p=geo.attributes.position,n=geo.attributes.normal;nm.getNormalMatrix(M);
+    for(let k=0;k<p.count;k++){t.fromBufferAttribute(p,k).applyMatrix4(M).toArray(P,(v+k)*3);t.fromBufferAttribute(n,k).applyMatrix3(nm).normalize().toArray(Nr,(v+k)*3)}
+    if(geo.index){const a=geo.index.array;for(let k=0;k<a.length;k++)I[i++]=a[k]+v}else for(let k=0;k<p.count;k++)I[i++]=v+k;
+    v+=p.count}
+  const out=new T3.BufferGeometry();out.setAttribute('position',new T3.BufferAttribute(P,3));out.setAttribute('normal',new T3.BufferAttribute(Nr,3));out.setIndex(new T3.BufferAttribute(I,1));
+  out.computeBoundingSphere();return out;
+}
 function buildCables(){
-  emptyGroup(cableG);cData=[];
+  emptyGroup(cableG);cData=[];shadowsChanged();
+  const B=new Map();
   const sway=(i,horiz)=>{const x=cx(i),y=cy(i);return 0.11*(horiz?Math.sin(x*1.7+y*0.9):Math.sin(y*1.7+x*0.9))};
   for(let col=0;col<st.colors;col++){
     const adj=new Map(),add=(a,b)=>{let s=adj.get(a);if(!s)adj.set(a,s=[]);s.push(b)};
@@ -2774,33 +2929,34 @@ function buildCables(){
       if(k>0&&k<ch.length-1&&!isNode(i)&&!cross[i]&&!cross[ch[k-1]]&&!cross[ch[k+1]]){const a=ch[k-1],b=ch[k+1];if(cy(a)===cy(b))z+=sway(i,true);else if(cx(a)===cx(b))x+=sway(i,false)}
       return [x,hgt(i,col),z,cross[i]?1:0]}));
     for(const r of runs){const cv=curveOf(lift(smooth(r),col));if(!cv)continue;
-      const m=mesh(new T3.TubeGeometry(cv,Math.min(400,r.length*10),.085,8,false),CABLE[col],0,0,0,cableG);m.receiveShadow=false}
+      cablePart(B,new T3.TubeGeometry(cv,Math.min(400,r.length*10),.085,8,false),CABLE[col],0,0,0,true,false,0,1,null,true)}
     for(const [i] of adj)if(!occ[i]&&wires[i].includes(col)&&!cross[i]&&nbrs(i).length!==2)
-      mesh(G('joint',()=>new T3.SphereGeometry(.13,12,8)),CABLE[col],cx(i)+.5,hgt(i,col),cy(i)+.5,cableG);
+      cablePart(B,G('joint',()=>new T3.SphereGeometry(.13,12,8)),CABLE[col],cx(i)+.5,hgt(i,col),cy(i)+.5,true);
     cData.push({col,chains,runs});
   }
   // bridges: planks laid across the cable
   for(let i=0;i<N;i++)if(bridge[i]){
     const x=cx(i),horiz=wires[i].some(c=>(x<COLS-1&&links.has(lk(i,i+1,c)))||(x>0&&links.has(lk(i,i-1,c))));
-    const g=new T3.Group();g.position.set(x+.5,cellH[i]-.1,cy(i)+.5);if(!horiz)g.rotation.y=Math.PI/2;cableG.add(g);
-    const ph=cellH[i]-.1-WATER_Y+.25;for(const [px,pz] of [[-.38,-.42],[.38,-.42],[-.38,.42],[.38,.42]])mesh(cyl(.035,.035,ph,6),SM('plank'),px,.07-ph/2,pz,g,false);
-    for(let k=0;k<4;k++)mesh(G('plank',()=>box(.18,.04,.86)),SM('plank'),-.3+k*.2,.05,0,g);
-    for(const z of [-.42,.42])mesh(G('rail',()=>box(1,.05,.05)),SM('plank'),0,.11,z,g);
+    _cO.position.set(x+.5,cellH[i]-.1,cy(i)+.5);_cO.rotation.set(0,horiz?0:Math.PI/2,0);_cO.scale.set(1,1,1);_cO.updateMatrix();const g=_cO.matrix.clone();
+    const ph=cellH[i]-.1-WATER_Y+.25;for(const [px,pz] of [[-.38,-.42],[.38,-.42],[-.38,.42],[.38,.42]])cablePart(B,cyl(.035,.035,ph,6),SM('plank'),px,.07-ph/2,pz,false,true,0,1,g,true);
+    for(let k=0;k<4;k++)cablePart(B,G('plank',()=>box(.18,.04,.86)),SM('plank'),-.3+k*.2,.05,0,true,true,0,1,g);
+    for(const z of [-.42,.42])cablePart(B,G('rail',()=>box(1,.05,.05)),SM('plank'),0,.11,z,true,true,0,1,g);
   }
-  // crossovers: a flat pad with a light rim (it reads on the ground in both themes and stays under the lower
+  // crossovers: a flat pad with a light rim (it reads on the ground and stays under the lower
   // cable), and two insulator posts that hold the arch on either side of the lower cable
   for(let i=0;i<N;i++)if(cross[i]){
     const x=cx(i)+.5,z=cy(i)+.5,h=cellH[i];
-    mesh(G('xrim',()=>cyl(.34,.34,.016,24)),SM('muted'),x,h+.008,z,cableG,false);
-    mesh(G('xpad',()=>cyl(.29,.29,.02,24)),SM('line'),x,h+.01,z,cableG,false);
+    cablePart(B,G('xrim',()=>cyl(.34,.34,.016,24)),SM('muted'),x,h+.008,z,false);
+    cablePart(B,G('xpad',()=>cyl(.29,.29,.02,24)),SM('line'),x,h+.01,z,false);
     const up=Math.max(...wires[i]),L=j=>j>=0&&j<N&&links.has(lk(i,j,up));
     const horiz=cx(i)>0&&cx(i)<COLS-1&&L(i-1)&&L(i+1),vert=L(i-COLS)&&L(i+COLS);
     if(!horiz&&!vert)continue; // the upper cable turns here: the arch stands alone
     const d=.36,top=hgt(i,up)+archAt(d)-.07;
     for(const sg of [-1,1]){const px=horiz?x+sg*d:x,pz=horiz?z:z+sg*d;
-      mesh(G('xpost',()=>cyl(.03,.045,1,8)),SM('ink'),px,h+top/2-h/2,pz,cableG).scale.y=top-h;
-      mesh(G('xcap',()=>new T3.SphereGeometry(.05,10,8)),SM('wall'),px,top,pz,cableG,false)}
+      cablePart(B,G('xpost',()=>cyl(.03,.045,1,8)),SM('ink'),px,h+top/2-h/2,pz,true,true,0,top-h);
+      cablePart(B,G('xcap',()=>new T3.SphereGeometry(.05,10,8)),SM('wall'),px,top,pz,false)}
   }
+  for(const b of B.values()){const m=mesh(mergeParts(b.parts),b.mat,0,0,0,cableG,b.shadow);m.receiveShadow=b.recv;for(const p of b.parts)if(p.temp)p.geo.dispose()}
   lastEnerg=null;
 }
 // current: pulses run along each energized stretch, away from the plants
@@ -2816,12 +2972,18 @@ function buildPulses(){
 
 /* ---------- plants and customers ---------- */
 const pviews=new Map(),hviews=new Map();
-function dropViews(map,list){const keep=new Set(list);for(const [e,v] of map)if(!keep.has(e)){world.remove(v.g);disposeTree(v.g);map.delete(e)}}
+function dropViews(map,list){if(map.size===list.length&&list.every(e=>map.has(e)))return;
+  const keep=new Set(list);for(const [e,v] of map)if(!keep.has(e)){world.remove(v.g);disposeTree(v.g);freeMats(v);map.delete(e);shadowsChanged()}}
+// a view's own materials: a building's roof, windows and halo; a plant's smoke puffs and flame (also in MREG)
+function freeMats(v){
+  if(v.rm){v.rm.dispose();v.wm.dispose();v.hl.material.dispose()}
+  if(v.own){for(const m of v.own){m.dispose();const k=MREG.indexOf(m);if(k>=0)MREG.splice(k,1)}}
+}
 function plantView(p){
   const g=new T3.Group();g.position.set(p.x+.5,0,p.y+.5);world.add(g);
-  const src=tut?'hydro':city().source,m=new T3.Group();g.add(m);
-  const upd=STATION[src](m,p.color),pg=new T3.Group();g.add(pg);
-  const v={g,upd,pg,pk:'',spin:1,m,src,bk:-1};
+  const src=city().source,m=new T3.Group();g.add(m);
+  const r0=MREG.length,upd=STATION[src](m,p.color),pg=new T3.Group();g.add(pg);
+  const v={g,upd,pg,pk:'',spin:1,m,src,bk:-1,own:MREG.slice(r0).filter(x=>!Object.values(SHARED).includes(x))};shadowsChanged();
   if(src==='hydro'){
     // the wheel stands out over the bank with its bottom in the water; an axle beam ties it to the mill
     const cy0=Math.min(.31,WATER_Y-cellH[idx(p.x,p.y)]+.24);v.wheelY=cy0;
@@ -2839,11 +3001,11 @@ function orientWheel(v,p){
   const score=sd=>wet(sd)-(bridge[idx(p.x+sd[0],p.y+sd[1])]?10:0);
   const side=sides.length?sides.reduce((a,b)=>score(b)>score(a)?b:a):null;
   v.bk=wheelKey(p);v.m.rotation.y=side?side[2]:0;
-  // with no water next to it (the tutorial), the wheel stays beside the mill house
+  // with no water next to it, the wheel stays beside the mill house
   if(side) v.m.userData.wheel.position.set(0,v.wheelY,.72); else v.m.userData.wheel.position.set(.22,.31,.3);
   v.axle.visible=!!side;
   v.spin=1;
-  if(side&&!tut){const th=side[2],f=flowAt(p.x+.5+side[0]*.8,p.y+.5+side[1]*.8),along=f.x*Math.cos(th)-f.z*Math.sin(th);v.spin=along<0?-1:1}
+  if(side){const th=side[2],f=flowAt(p.x+.5+side[0]*.8,p.y+.5+side[1]*.8),along=f.x*Math.cos(th)-f.z*Math.sin(th);v.spin=along<0?-1:1}
 }
 // which water squares next to a mill have a bridge: when it changes, the wheel turns again
 const wheelKey=p=>WHEEL_SIDES.reduce((a,[dx,dy],k)=>{const nx=p.x+dx,ny=p.y+dy;return a|(nx>=0&&ny>=0&&nx<COLS&&ny<ROWS&&bridge[idx(nx,ny)]?1<<k:0)},0);
@@ -2897,19 +3059,88 @@ function scaffold(v,l,c){
 }
 function houseView(h){
   const g=new T3.Group();g.position.set(h.x+.5,0,h.y+.5);world.add(g);
-  const rm=new T3.MeshStandardMaterial({roughness:.85,flatShading:true}),wm=new T3.MeshStandardMaterial({roughness:.6});
+  const rm=new T3.MeshStandardMaterial({roughness:.85,flatShading:true}),wm=new T3.MeshStandardMaterial({roughness:.6});rm.userData.inst='roof';wm.userData.inst='win';
   const l=h.lvl||0,lift=!l?(CUST[h.color](g,rm,wm),0):h.color===0?RISE_HOME[l](g,rm,wm):riseDeck(g,rm,wm,h.color,l);
   const hl=new T3.Mesh(G('halo',()=>new T3.PlaneGeometry(1,1)),new T3.MeshBasicMaterial({map:haloTex,transparent:true,depthWrite:false,opacity:0}));
-  hl.rotation.x=-Math.PI/2;hl.position.y=.03;g.add(hl);
+  hl.material.userData.inst='halo';hl.rotation.x=-Math.PI/2;hl.position.y=.03;g.add(hl);
   const tb=mesh(G('tbar',()=>box(.64,.03,.07)),SM('line'),0,.04,.47,g,false),tf=mesh(G('tfill',()=>box(.64,.04,.075)),SM('net'+h.color),0,.045,.47,g,false);
   const dg=new T3.Group();dg.position.y=lift;g.add(dg);
   return {g,rm,wm,hl,tb,tf,dg,dk:-1,lv:l,sc:null};
 }
 
+/* ---------- batches: the parts of all buildings, drawn as instances ----------
+   A building is a tree of small meshes (walls, roofs, windows, pips, dots). One by one they cost about 35 draw
+   calls for a plant and 15 for a home. Each mesh stays in its tree, so the builders and the animations do not
+   change, but it goes to layer 1, which the camera does not draw. Before each render (after the world matrices),
+   the meshes with the same geometry, material and shadow flags fill one InstancedMesh: one draw call for each.
+   A roof, the windows and the halo have their own colours for each building: their batches take the colour of
+   each instance, the glow of the windows (iEm) and the opacity of the halo (iA). A batch draws on its own copy
+   of a shared material (in MREG for the theme), so the program does not change between a batch and a mesh. */
+const BATCHES=[],BKEY=new Map(),BMAT=new Map();
+const patchShader=(m,attr,vary,frag)=>{m.onBeforeCompile=s=>{
+  s.vertexShader=`attribute ${attr};\nvarying ${vary};\n`+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+vary.split(' ')[1]+'='+attr.split(' ')[1]+';');
+  s.fragmentShader=`varying ${vary};\n`+s.fragmentShader.replace(frag[0],frag[1])};return m};
+const BTPL={
+  roof:()=>new T3.MeshStandardMaterial({roughness:.85,flatShading:true}),
+  win:()=>patchShader(new T3.MeshStandardMaterial({roughness:.6}),'vec3 iEm','vec3 vEm',['vec3 totalEmissiveRadiance = emissive;','vec3 totalEmissiveRadiance = vEm;']),
+  halo:()=>patchShader(new T3.MeshBasicMaterial({map:haloTex,transparent:true,depthWrite:false}),'float iA','float vA',['vec4 diffuseColor = vec4( diffuse, opacity );','vec4 diffuseColor = vec4( diffuse, opacity * vA );'])
+};
+function batchFor(o){
+  const m=o.material,u=m.userData,kind=u.inst||(u.shared?'s':'');if(!kind)return null;
+  const key=o.geometry.id+':'+(kind==='s'?m.id:kind)+':'+(+o.castShadow)+(+o.receiveShadow)+':'+o.renderOrder;
+  let b=BKEY.get(key);if(b)return b;
+  let mat=BMAT.get(kind==='s'?m:kind);
+  if(!mat){if(kind==='s'){mat=m.clone();mat.userData={k:u.k};MREG.push(mat);BMAT.set(m,mat)}else BMAT.set(kind,mat=BTPL[kind]())}
+  // the halos draw before the other see-through things (beacons are at -5), as they lie flat on the ground
+  b={kind,src:o.geometry,geo:null,mat,cast:o.castShadow,recv:o.receiveShadow,ro:kind==='halo'?-1:o.renderOrder,im:null,cap:0,list:[]};
+  BKEY.set(key,b);BATCHES.push(b);return b;
+}
+function growBatch(b,n){
+  let cap=16;while(cap<n)cap*=2;
+  if(b.im){scene.remove(b.im);b.im.dispose();if(b.geo!==b.src)b.geo.dispose()}
+  // the windows and the halos add an attribute: they get their own copy of the geometry
+  const own=b.kind==='win'||b.kind==='halo',geo=own?b.src.clone():b.src;
+  if(b.kind==='win')geo.setAttribute('iEm',new T3.InstancedBufferAttribute(new Float32Array(cap*3),3));
+  if(b.kind==='halo')geo.setAttribute('iA',new T3.InstancedBufferAttribute(new Float32Array(cap),1));
+  const im=new T3.InstancedMesh(geo,b.mat,cap);im.frustumCulled=false;im.castShadow=b.cast;im.receiveShadow=b.recv;im.renderOrder=b.ro;im.matrixAutoUpdate=false;
+  if(b.kind!=='s')im.instanceColor=new T3.InstancedBufferAttribute(new Float32Array(cap*3),3);
+  scene.add(im);b.im=im;b.geo=geo;b.cap=cap;
+}
+// copy into a Float32 array; true when a value changed (then the attribute uploads again)
+function putF(A,o,a,n){let d=false;for(let j=0;j<n;j++){const x=Math.fround(a[j]);if(A[o+j]!==x){A[o+j]=x;d=true}}return d}
+const _bc=[0,0,0];
+function flushBatch(b){
+  const L=b.list,n=L.length;if(n>b.cap)growBatch(b,n);
+  const im=b.im;if(!im)return;
+  im.visible=n>0;let dm=n!==im.count,dc=dm,de=dm;im.count=n;
+  const A=im.instanceMatrix.array,C=im.instanceColor&&im.instanceColor.array,E=b.kind==='win'?b.geo.attributes.iEm.array:b.kind==='halo'?b.geo.attributes.iA.array:null;
+  for(let i=0;i<n;i++){const o=L[i];if(putF(A,i*16,o.matrixWorld.elements,16))dm=true;
+    if(C){const c=o.material.color;_bc[0]=c.r;_bc[1]=c.g;_bc[2]=c.b;if(putF(C,i*3,_bc,3))dc=true}
+    if(b.kind==='win'){const e=o.material.emissive;_bc[0]=e.r;_bc[1]=e.g;_bc[2]=e.b;if(putF(E,i*3,_bc,3))de=true}
+    else if(E){_bc[0]=o.material.opacity;if(putF(E,i,_bc,1))de=true}}
+  if(dm)im.instanceMatrix.needsUpdate=true;if(dc&&C)im.instanceColor.needsUpdate=true;
+  if(de&&E)(b.kind==='win'?b.geo.attributes.iEm:b.geo.attributes.iA).needsUpdate=true;
+}
+function walkBatch(o){
+  if(!o.visible)return;
+  if(o.isMesh){let b=o.userData.B;if(b===undefined){b=o.userData.B=batchFor(o);if(b)o.layers.set(1)}
+    // a halo with no light draws nothing
+    if(b&&!(b.kind==='halo'&&o.material.opacity<.004))b.list.push(o)}
+  const c=o.children;for(let i=0;i<c.length;i++)walkBatch(c[i]);
+}
+scene.onBeforeRender=()=>{
+  for(const b of BATCHES)b.list.length=0;
+  for(const v of pviews.values())walkBatch(v.g);
+  for(const v of hviews.values())walkBatch(v.g);
+  for(const b of BATCHES)flushBatch(b);
+};
+
 /* ---------- ground marks: plant spots, hover, flashes, ripples, the upgrade ring ---------- */
 const spotGeo=G('spot',()=>flatShape(.8)),frameGeo=G('frame',()=>flatShape(.86,.74));
 const spotMat=new T3.MeshBasicMaterial({transparent:true,depthWrite:false});
 const spots=new T3.InstancedMesh(spotGeo,spotMat,N);spots.count=0;spots.frustumCulled=false;world.add(spots);
+const landMat=new T3.MeshBasicMaterial({transparent:true,depthWrite:false});
+const landSpots=new T3.InstancedMesh(frameGeo,landMat,400);landSpots.count=0;landSpots.frustumCulled=false;world.add(landSpots);
 const hoverM=new T3.Mesh(frameGeo,new T3.MeshBasicMaterial({transparent:true,depthWrite:false}));hoverM.visible=false;world.add(hoverM);
 const flashPool=[];
 const ripplePool=new Map(),ringGeo=G('ring',()=>{const g=new T3.RingGeometry(.92,1,48);g.rotateX(-Math.PI/2);return g});
@@ -2946,7 +3177,7 @@ function syncBeacons(on){
     const y=cellH[idx(h.x,h.y)]+.04;
     for(const [R,a] of beaconRings(tier,anim,beaconT)){if(a<=.01)continue;
       let m=beaconPool[used];if(!m){m=new T3.Mesh(beaconGeo,new T3.MeshBasicMaterial({map:beaconTex,transparent:true,depthWrite:false}));m.renderOrder=-5;world.add(m);beaconPool[used]=m}
-      used++;m.visible=true;m.position.set(h.x+.5,y,h.y+.5);m.scale.set(R,1,R);m.material.color.set(theme.nets[h.color]);m.material.opacity=Math.min(1,a*(theme.glow?1.3:1.6));
+      used++;m.visible=true;m.position.set(h.x+.5,y,h.y+.5);m.scale.set(R,1,R);m.material.color.copy(pcol(theme.nets[h.color]));m.material.opacity=Math.min(1,a*1.6);
     }
   }
   for(let k=used;k<beaconPool.length;k++)beaconPool[k].visible=false;
@@ -2956,31 +3187,47 @@ let holdF=-1;
 const ghostG=new T3.Group();ghostG.visible=false;world.add(ghostG);
 const ghostF=new T3.Mesh(G('gframe',()=>flatShape(.92,.72)),new T3.MeshBasicMaterial({transparent:true,depthWrite:false}));ghostF.visible=false;world.add(ghostF);
 let ghostKey='';
+// the trees on and around square i (outside the town) step aside while the plant ghost is there; -1 brings them back
+let treeHid={i:-1,k:[]};
+function hideTreesNear(i){
+  if(i===treeHid.i) return;const M4=new T3.Matrix4(),Z=new T3.Matrix4().makeScale(0,0,0);
+  for(const [k,a,b] of treeHid.k){treeTop.setMatrixAt(k,a);treeTrunk.setMatrixAt(k,b)}
+  treeHid={i,k:[]};
+  if(i>=0){const X=cx(i)+.5,Y=cy(i)+.5;treePos.forEach((t,k)=>{if(Math.abs(t.x-X)<1.4&&Math.abs(t.z-Y)<1.4){
+    const a=new T3.Matrix4(),b=new T3.Matrix4();treeTop.getMatrixAt(k,a);treeTrunk.getMatrixAt(k,b);treeHid.k.push([k,a,b]);treeTop.setMatrixAt(k,Z);treeTrunk.setMatrixAt(k,Z)}})}
+  treeTop.instanceMatrix.needsUpdate=treeTrunk.instanceMatrix.needsUpdate=true;
+}
 function syncGhost(pd){
   const i=pd?pd.i:-1;
   ghostG.visible=ghostF.visible=false;
-  if(i<0||st.paused) return;
-  const src=tut?'hydro':city().source,key=src+':'+pd.color+':'+theme.ink;
+  if(i<0||st.paused){hideTreesNear(-1);return}
+  const src=city().source,key=src+':'+pd.color+':'+theme.ink;
   if(key!==ghostKey){
     ghostKey=key;for(const ch of [...ghostG.children]){ghostG.remove(ch);ch.traverse(o=>{if(o.material&&o.material.userData.ghost)o.material.dispose()})}
-    const m=new T3.Group();STATION[src](m,pd.color);
+    const m=new T3.Group(),r0=MREG.length;STATION[src](m,pd.color);
+    // the builder's own materials (smoke puffs, a flame) get see-through copies below: free them
+    for(const x of MREG.splice(r0))if(x.userData.shared)MREG.push(x);else x.dispose();
     // its own see-through copies of the shared materials
     m.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.transparent=true;o.material.depthWrite=false;o.material.userData.ghost=true;o.material.userData.base=o.material.opacity;o.castShadow=false}});
     ghostG.add(m);
   }
-  const a=pd.ok?.62:.34;
+  const a=pd.ok?.82:.4;hideTreesNear(inBounds(cx(i),cy(i))?-1:i);
   ghostG.traverse(o=>{if(o.isMesh)o.material.opacity=a*(o.material.userData.base??1)});
   ghostG.position.set(cx(i)+.5,cellH[i],cy(i)+.5);ghostG.visible=true;
   ghostF.material.color.set(pd.ok?theme.nets[3]:theme.danger);ghostF.material.opacity=pd.ok?.95:1;
   ghostF.position.set(cx(i)+.5,cellH[i]+.035,cy(i)+.5);ghostF.visible=true;
 }
 
+const _pM=new T3.Matrix4(),_pP=new T3.Vector3(),_pD=new T3.Vector3();
 function sync3D(now){
   // terrain follows the city; the paper repaints as the town grows
-  let ws=0;for(let i=0;i<N;i++)if(water[i])ws=(ws+i*7+1)|0;
-  const tk=cityI+':'+ws+':'+!!tut;if(tk!==terrainKey){terrainKey=tk;buildTerrain()}
-  const c=st.cam,gk=[c.x0,c.y0,c.x1,c.y1].map(v=>v.toFixed(2)).join()+[st.bounds.x0,st.bounds.x1,st.bounds.y0,st.bounds.y1].join();
+  // the water squares change only with a new game (a new array), so the hash runs only then
+  if(water!==waterRef||cityI!==waterCity){waterRef=water;waterCity=cityI;
+    let ws=0;for(let i=0;i<N;i++)if(water[i])ws=(ws+i*7+1)|0;
+    const tk=cityI+':'+ws;if(tk!==terrainKey){terrainKey=tk;buildTerrain()}}
+  const c=st.cam,gk=st.bounds.x0+','+st.bounds.x1+','+st.bounds.y0+','+st.bounds.y1+':'+(st.land?st.land.length:0);
   if(gk!==groundKey||groundDirty){groundKey=gk;groundDirty=false;paintTerrain()}
+  TFOG.uCam.value.set(c.x0-.15,c.y0-.15,c.x1+1.15,c.y1+1.15);
   // the blackout spreads out from the home that went dark
   const overEl=st.over&&st.overAt?(now-st.overAt)/1000:-1,waveR=overEl<0?-1:overEl*14;
   const darkAt=(x,y)=>waveR<0?0:Math.max(0,Math.min(1,(waveR-Math.hypot(x-st.overX,y-st.overY))/3));
@@ -2995,14 +3242,17 @@ function sync3D(now){
   CABLE.forEach(m=>m.opacity=(waveR<0?1:Math.max(.35,1-overEl*.5))*cFade);
   if(ho>=0) fadeCables(cFade);
   let pc=0;
-  if(waveR<0&&energized.size&&cFade>.6){const ph=reduceMotion?0:pulsePh,M4=new T3.Matrix4();
-    for(const {cv,len} of pulseCurves)for(let d=ph;d<len&&pc<4000;d+=.5){const p=cv.getPointAt(d/len);M4.makeTranslation(p.x,p.y+.075,p.z);pulseM.setMatrixAt(pc++,M4)}}
+  if(waveR<0&&energized.size&&cFade>.6){const ph=reduceMotion?0:pulsePh,M4=_pM.makeRotationFromQuaternion(cam3.quaternion),p=_pP;
+    // the disc sits a little toward the camera, where the front of a ball would be
+    cam3.getWorldDirection(_pD).multiplyScalar(-.6*PULSE_R);
+    for(const {cv,len} of pulseCurves)for(let d=ph;d<len&&pc<4000;d+=.5){cv.getPointAt(d/len,p);M4.setPosition(p.x+_pD.x,p.y+.075+_pD.y,p.z+_pD.z);pulseM.setMatrixAt(pc++,M4)}}
   pulseM.count=pc;pulseM.instanceMatrix.needsUpdate=true;
   // plants
   dropViews(pviews,plants);
   for(const p of plants){let v=pviews.get(p);if(!v){v=plantView(p);pviews.set(p,v)}
-    if(v.src==='hydro'&&wheelKey(p)!==v.bk) orientWheel(v,p);
-    const pa=v.grown?1:Math.min(1,(st.t-p.born)/0.6);v.g.scale.setScalar((reduceMotion?1:Math.max(.01,easeOutBack(pa)))*vanish(p));
+    if(v.src==='hydro'&&wheelKey(p)!==v.bk){orientWheel(v,p);shadowsChanged()}
+    const pa=v.grown?1:Math.min(1,(st.t-p.born)/0.6),van=vanish(p);v.g.scale.setScalar((reduceMotion?1:Math.max(.01,easeOutBack(pa)))*van);
+    if((pa<1&&!reduceMotion)||van<1)shadowsChanged();
     // once the cables are gone, a kept plant shows the run's plant: its size, no load
     const kept=H&&ho>=.3&&H.keep.get(p);
     v.g.position.y=cellH[idx(p.x,p.y)];v.upd(now/1000,p.load>0&&waveR<0&&cFade>.6,dtDraw,v.spin);updatePips(v,kept?{cap:kept.cap,load:0,over:false,extra:0}:p)}
@@ -3010,19 +3260,19 @@ function sync3D(now){
   dropViews(hviews,houses);
   for(const h of houses){let v=hviews.get(h);
     // a building that rose a level gets its new model
-    if(v&&v.lv!==(h.lvl||0)){world.remove(v.g);disposeTree(v.g);v.rm.dispose();v.wm.dispose();hviews.delete(h);v=null}
+    if(v&&v.lv!==(h.lvl||0)){world.remove(v.g);disposeTree(v.g);freeMats(v);hviews.delete(h);v=null}
+    if(!v)shadowsChanged();
     if(!v){v=houseView(h);hviews.set(h,v)}
     let target=h.powered?1:(h.share>0?(0.3+0.45*h.share)*(1-0.5*h.b):0.2*(1-h.b));
     if(waveR>=0)target*=1-darkAt(h.x,h.y);
-    if(tut&&!h.powered&&!(h.share>0))target=0.03;
     h.vis=h.vis===undefined?target:h.vis+(target-h.vis)*Math.min(1,dtDraw*5);
     const dim=H&&H.keep.has(h)?smoothT(ho):0,L=h.vis*(1-dim)+0.2*dim,lit=Math.max(0,Math.min(1,(L-0.2)/0.8));
-    v.rm.color.set(theme.line).lerp(cB.set(theme.nets[h.color]),Math.min(1,L*1.15));
-    v.wm.color.set(theme.ink).lerp(cB.set('#fff1c2'),lit);v.wm.emissive.setRGB(1,.78,.38).multiplyScalar(lit*.8);
+    v.rm.color.copy(pcol(theme.line)).lerp(pcol(theme.nets[h.color]),Math.min(1,L*1.15));
+    v.wm.color.copy(pcol(theme.ink)).lerp(pcol('#fff1c2'),lit);v.wm.emissive.setRGB(1,.78,.38).multiplyScalar(lit*.8);
     let bloom=0;if(h.litAt&&!reduceMotion){const e=(now-h.litAt)/1600;if(e<1)bloom=1-e}
-    v.hl.material.color.set(bloom>0?'#ffd68c':theme.nets[h.color]);v.hl.material.opacity=Math.min(.9,.42*lit+.5*bloom);
+    v.hl.material.color.copy(pcol(bloom>0?'#ffd68c':theme.nets[h.color]));v.hl.material.opacity=Math.min(.9,.42*lit+.5*bloom);
     const hs=1.5+1.8*(bloom>0?(1-bloom)*bloom*4:0);v.hl.scale.set(hs,hs,1);
-    const hk=H?H.kind:'',show=hk==='enter'?H.keep.has(h)&&ho>.6:hk!=='restore'&&!h.powered&&waveR<0&&!tut;v.tb.visible=v.tf.visible=show;
+    const hk=H?H.kind:'',show=hk==='enter'?H.keep.has(h)&&ho>.6:hk!=='restore'&&!h.powered&&waveR<0;v.tb.visible=v.tf.visible=show;
     // the kept customers' timers grow in at the end of Play, and shrink away with the cables when a run is left
     const grow=hk==='enter'?smoothT(clamp01((ho-.6)/.4)):hk==='clear'?1-smoothT(Math.min(1,ho/.3)):1;v.tb.scale.x=grow;
     if(show){const f=hk==='enter'?grow:Math.max(.02,1-h.b)*grow;v.tf.scale.x=f;v.tf.position.x=hk==='enter'?0:-.32*(grow-f)}
@@ -3036,26 +3286,37 @@ function sync3D(now){
     if(!h.upAt&&v.sc){v.g.remove(v.sc.g);v.sc=null}
     if(v.sc){const t=now/1000;v.sc.plus.position.y=v.sc.y+(reduceMotion?0:.06*Math.sin(t*4));v.sc.plus.rotation.y=reduceMotion?0:t*1.5}
     const rise=h.lvAt!==undefined&&!reduceMotion&&st.t-h.lvAt<.6?.7+.3*easeOutBack((st.t-h.lvAt)/.6):1;
-    v.g.position.y=cellH[idx(h.x,h.y)];const age=v.grown?1:Math.min(1,(st.t-h.born)/0.5);v.g.scale.setScalar((reduceMotion?1:Math.max(.01,easeOutBack(age)))*vanish(h)*rise);
+    v.g.position.y=cellH[idx(h.x,h.y)];const age=v.grown?1:Math.min(1,(st.t-h.born)/0.5),van=vanish(h);v.g.scale.setScalar((reduceMotion?1:Math.max(.01,easeOutBack(age)))*van*rise);
+    if((age<1&&!reduceMotion)||van<1||rise!==1)shadowsChanged();
   }
   // where a plant can stand
   let sc=0;
   const pd=pdrag&&pdrag.on?pdrag:null;
   if((st.mode==='plant'||pd)&&!st.paused){
-    spotMat.color.set(theme.nets[pd?pd.color:st.plantColor]);spotMat.opacity=.2+.06*Math.sin(now/300);const M4=new T3.Matrix4();
-    for(let y=Math.ceil(c.y0);y<=c.y1;y++)for(let x=Math.ceil(c.x0);x<=c.x1;x++)if(canBuildPlant(x,y)){M4.makeTranslation(x+.5,cellH[idx(x,y)]+.015,y+.5);spots.setMatrixAt(sc++,M4)}
+    spotMat.color.copy(pcol(theme.nets[pd?pd.color:st.plantColor]));spotMat.opacity=.5+.07*Math.sin(now/300);const M4=new T3.Matrix4();
+    for(let y=Math.ceil(c.y0);y<=c.y1;y++)for(let x=Math.ceil(c.x0);x<=c.x1;x++)if(plantSpot(x,y,pd?pd.color:st.plantColor)){M4.makeTranslation(x+.5,cellH[idx(x,y)]+.015,y+.5);spots.setMatrixAt(sc++,M4)}
   }
   spots.count=sc;spots.instanceMatrix.needsUpdate=true;
+  // land for sale where a plant can stand: a frame in the plant's colour
+  let lc=0,lv=null;
+  if((st.mode==='plant'||pd)&&!st.paused&&landOpen(pd?pd.color:st.plantColor)){const b=st.bounds,R=ECON.landRing,M4=new T3.Matrix4();
+    landMat.color.set(theme.nets[pd?pd.color:st.plantColor]);landMat.opacity=.8+.1*Math.sin(now/300);
+    for(let y=Math.max(0,b.y0-R);y<=Math.min(ROWS-1,b.y1+R);y++)for(let x=Math.max(0,b.x0-R);x<=Math.min(COLS-1,b.x1+R);x++)
+      if(!inRect(x,y)&&landSpot(x,y,pd?pd.color:st.plantColor)&&lc<400){M4.makeTranslation(x+.5,cellH[idx(x,y)]+.02,y+.5);landSpots.setMatrixAt(lc++,M4);
+        lv=lv?{x0:Math.min(lv.x0,x),y0:Math.min(lv.y0,y),x1:Math.max(lv.x1,x),y1:Math.max(lv.y1,y)}:{x0:x,y0:y,x1:x,y1:y}}
+    if(lv&&anySite(pd?pd.color:st.plantColor))lv=null}
+  landView=lv;
+  landSpots.count=lc;landSpots.instanceMatrix.needsUpdate=true;
   // hover
   hoverM.visible=false;
   syncGhost(pd);
-  if(hover>=0&&!st.paused&&!pd&&inBounds(cx(hover),cy(hover))){
+  if(hover>=0&&!st.paused&&!pd&&(inBounds(cx(hover),cy(hover))||st.mode==='plant'&&landSpot(cx(hover),cy(hover)))){
     const bad=st.mode==='plant'&&freeLand(cx(hover),cy(hover))&&plantRule(cx(hover),cy(hover));
-    hoverM.visible=true;hoverM.position.set(cx(hover)+.5,cellH[hover]+.025,cy(hover)+.5);hoverM.material.color.set(bad?theme.danger:theme.muted);hoverM.material.opacity=bad?1:.55;
+    hoverM.visible=true;hoverM.position.set(cx(hover)+.5,cellH[hover]+.025,cy(hover)+.5);hoverM.material.color.copy(pcol(bad?theme.danger:theme.muted));hoverM.material.opacity=bad?1:.55;
   }
   // flashes where cable or a plant can't go
   flashes.forEach((f,k)=>{let m=flashPool[k];if(!m){m=new T3.Mesh(frameGeo,new T3.MeshBasicMaterial({transparent:true,depthWrite:false}));world.add(m);flashPool[k]=m}
-    m.visible=true;m.position.set(cx(f.i)+.5,cellH[f.i]+.03,cy(f.i)+.5);m.material.color.set(theme.danger);m.material.opacity=Math.max(0,Math.min(1,f.t*2))});
+    m.visible=true;m.position.set(cx(f.i)+.5,cellH[f.i]+.03,cy(f.i)+.5);m.material.color.copy(pcol(theme.danger));m.material.opacity=Math.max(0,Math.min(1,f.t*2))});
   for(let k=flashes.length;k<flashPool.length;k++)flashPool[k].visible=false;
   updateStreaks(dtDraw);
   // ripples
@@ -3063,17 +3324,19 @@ function sync3D(now){
   for(const [r,m] of ripplePool)if(!live.has(r)){world.remove(m);m.material.dispose();ripplePool.delete(r)}
   for(const r of ripples){let m=ripplePool.get(r);if(!m){m=new T3.Mesh(ringGeo,new T3.MeshBasicMaterial({transparent:true,depthWrite:false}));world.add(m);ripplePool.set(r,m)}
     const p=r.t/r.dur,e=1-Math.pow(1-p,3),R=Math.max(.01,.3+r.r*e);
-    m.position.set(r.x,groundAt(r.x,r.y)+.05,r.y);m.scale.set(R,1,R);m.material.color.set(r.warn?theme.danger:theme.nets[r.c]);m.material.opacity=(1-p)*.6}
-  syncBeacons(!tut&&!inMenu()&&!H&&waveR<0&&!st.over);
+    m.position.set(r.x,groundAt(r.x,r.y)+.05,r.y);m.scale.set(R,1,R);m.material.color.copy(pcol(r.warn?theme.danger:theme.nets[r.c]));m.material.opacity=(1-p)*.6}
+  syncBeacons(!inMenu()&&!H&&waveR<0&&!st.over);
   // holding a plant: the ring fills, then the plant is upgraded
   holdM.visible=false;
-  if(drag&&drag.hold&&!tut){const h=drag.hold,f=Math.min(1,(performance.now()-h.t0)/HOLD_MS);
+  if(drag&&drag.hold){const h=drag.hold,f=Math.min(1,(performance.now()-h.t0)/HOLD_MS);
     if(f>.15){if(Math.abs(f-holdF)>.01){holdF=f;holdM.geometry.dispose();const g=new T3.RingGeometry(.66,.78,48,1,Math.PI/2-f*Math.PI*2,f*Math.PI*2);g.rotateX(-Math.PI/2);holdM.geometry=g}
       holdM.visible=true;holdM.position.set(h.p.x+.5,cellH[idx(h.p.x,h.p.y)]+.06,h.p.y+.5);holdM.material.color.set(theme.nets[h.p.color])}}
   // light and shadows follow the view
   const tx=view.fx||COLS/2,tz=view.fy||ROWS/2,ext=Math.max(c.x1-c.x0,c.y1-c.y0)/2+7;
-  sun.target.position.set(tx,0,tz);sun.position.set(tx-6,12,tz+7);
+  sun.target.position.set(tx,0,tz);{const th=Math.max(0,camTurn)*Math.PI/2,co=Math.cos(th),si=Math.sin(th);sun.position.set(tx-6*co+7*si,12,tz+6*si+7*co)}
   Object.assign(sun.shadow.camera,{left:-ext,right:ext,top:ext,bottom:-ext,near:.5,far:80});sun.shadow.camera.updateProjectionMatrix();
+  const sk=tx.toFixed(2)+','+tz.toFixed(2)+','+ext.toFixed(2);if(sk!==sunKey){sunKey=sk;shadowsChanged()}
+  if(shadowDirty||now-shadowAt>SHADOW_STEP*1000){shadowDirty=false;shadowAt=now;R3.shadowMap.needsUpdate=true}
 }
 // a small card above a point on the map. lines: arrays of [text, colour] parts; the first line is in mono.
 function bubble(sx,sy,lines){
@@ -3093,24 +3356,28 @@ function bubble(sx,sy,lines){
     for(const [t,c] of L){ctx.fillStyle=c||(k?theme.muted:theme.ink);ctx.fillText(t,tx,ty-4);tx+=ctx.measureText(t).width}});
   ctx.restore();
 }
-// what stays flat on top: the tutorial night, the cost previews and the floating text
+// what stays flat on top: the cost previews and the floating text
 function overlay2D(now){
   ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H);
-  if(tut)drawTutorialLayer(now);
   const ok=theme.nets[3],bad=theme.danger,ink=theme.ink;
   // holding a plant: the price of its next 2 pips, the upkeep they add, and the price of the step after
-  if(drag&&drag.hold&&!tut){const h=drag.hold,f=Math.min(1,(performance.now()-h.t0)/HOLD_MS);
+  if(drag&&drag.hold){const h=drag.hold,f=Math.min(1,(performance.now()-h.t0)/HOLD_MS);
     if(f>.15){const [sx,sy]=worldToScreen(h.p.x+.5,h.p.y+.5,1.2),k=upsOf(h.p);
       if(h.max) bubble(sx,sy,[[[`Max · ${ECON.upMax} of ${ECON.upMax} upgrades`,ink]],[[`New plant for more pips: ${fmt$(plantCost())}`]]]);
       else bubble(sx,sy,[[[`Upgrade ${k+1} of ${ECON.upMax} · +2 pips · ${fmt$(stepCost(k))}`,ink]],[[`−$${2*UPKEEP.pip}/wk · `+(k+1>=ECON.upMax?'the last one':`next one ${fmt$(stepCost(k+1))}`)]]])}}
   // a plant dragged from the dock: its price, its upkeep, and what its pips light; or why a release there does nothing
   if(pdrag&&pdrag.on&&pdrag.i>=0&&!st.paused){const i=pdrag.i,[sx,sy0]=worldToScreen(cx(i)+.5,cy(i)+.5,1.1),sy=sy0-(pdrag.touch?34:6);
-    if(pdrag.why) bubble(sx,sy,[[[pdrag.why,bad]]]);
+    if(pdrag.why) bubble(sx,sy,pdrag.land&&/money/.test(pdrag.why)?[[[pdrag.why,bad]],[[`Land ${fmt$(pdrag.land.cost)} + plant ${fmt$(plantCost())}`]]]:[[[pdrag.why,bad]]]);
     else{const c=pdrag.color,T=TYPES[c],up=newPlantUpkeep(c),pips=basePips(c),w=Math.max(0,demOf(c)-capOf(c)),
       n=houses.filter(h=>h.color===c&&!h.powered).length,gain=Math.min(w,pips)*pipWeek(c);
-      bubble(sx,sy,[[[`−${fmt$(plantCost())} now · −$${up}/wk`,ink]],
+      const L0=pdrag.land?[[`Buy land ${fmt$(pdrag.land.cost)}`+(pdrag.land.sq.length>1?` (${pdrag.land.sq.length} squares)`:'')+` + plant ${fmt$(plantCost())}`,ink]]:null;
+      bubble(sx,sy,[...(L0?[L0]:[]),[[`−${fmt$(plantCost()+(pdrag.land?pdrag.land.cost:0))} now · −$${up}/wk`,L0?theme.muted:ink]],
         w>0&&n>0?[[`+${pips} pips · `],[`${n} ${n===1?T.one:T.name.toLowerCase()} wait${n===1?'s':''}: +${fmt$(gain)}/wk`,ok]]
           :[[`+${pips} pips · `],[`no ${T.one} waits: −$${up}/wk`,bad]]])}}
+  // the Plant tool on land for sale (tap mode): the price of the land and the plant
+  if(st.mode==='plant'&&!(pdrag&&pdrag.on)&&hover>=0&&!st.paused){const o=landSpot(cx(hover),cy(hover));
+    if(o){const [sx,sy]=worldToScreen(cx(hover)+.5,cy(hover)+.5,1.1),t=plantCost()+o.cost;
+      bubble(sx,sy,[[[`Buy land ${fmt$(o.cost)} + plant ${fmt$(plantCost())}`,st.money<t?bad:ink]],[[st.money<t?`Not enough money · ${fmt$(t)}`:'Tap to buy both',st.money<t?bad:theme.muted]]])}}
   // while a cable is drawn: what it cost now, what it adds to the bills, and what it lights
   if(drag&&drag.spent>0&&drag.last>=0){const [sx,sy]=worldToScreen(cx(drag.last)+.5,cy(drag.last)+.5,1.1),T=TYPES[drag.c];
     const wk=Math.max(0,upkeep().cable-drag.upkeep0),lit=houses.filter(h=>h.powered&&!drag.lit0.has(h)).length,gain=(incomeRate()-drag.inc0)*WEEK;
@@ -3119,8 +3386,15 @@ function overlay2D(now){
     if(drag.cross)L.push([[`incl. ${pl(drag.cross,'crossover')} $${drag.cross*ECON.cross}`]]);
     bubble(sx,sy-8,L)}
   ctx.font='600 13px "IBM Plex Mono",ui-monospace,monospace';ctx.textAlign='center';ctx.lineJoin='round';ctx.textBaseline='alphabetic';
+  // each float stays inside the view, and a float that would cover an older one moves up a line (and stays there)
+  const placed=[],FH=17,EDGE=8;
   for(const f of floats){
-    const p=f.t/f.dur,[sx,s0]=worldToScreen(f.x,f.y,.7),sy=s0-10-p*26;
+    const p=f.t/f.dur,[x0,s0]=worldToScreen(f.x,f.y,.7),w=f.w||(f.w=ctx.measureText(f.text).width+6);
+    const sx=Math.max(EDGE+w/2,Math.min(W-EDGE-w/2,x0));
+    let sy=s0-10-p*26-(f.dy||0);
+    for(let k=0;k<6;k++){const hit=placed.find(r=>Math.abs(r.x-sx)<(r.w+w)/2&&Math.abs(r.y-sy)<FH);if(!hit)break;
+      const up=sy-(hit.y-FH);f.dy=(f.dy||0)+up;sy-=up}
+    sy=Math.max(FH+EDGE,Math.min(H-EDGE,sy));placed.push({x:sx,y:sy,w});
     ctx.globalAlpha=p<0.12?p/0.12:1-Math.max(0,(p-0.6)/0.4);
     ctx.lineWidth=4;ctx.strokeStyle=theme.bg;ctx.strokeText(f.text,sx,sy);ctx.fillStyle=theme.ink;ctx.fillText(f.text,sx,sy);
   }
@@ -3130,21 +3404,35 @@ onTheme();
 
 
 let last=performance.now(),themeAcc=0,dtDraw=0.016,saveAcc=0;
-// the current pulses move at the game speed and stop on pause; the menu town and the tutorial keep real time
+// the current pulses move at the game speed and stop on pause; the menu town keeps real time
 let pulsePh=0;
-const pulseRate=()=>inMenu()||tut?1:st.paused||st.over?0:SPEEDS[speedI].v*(toastOpen()?0.5:1);
+const pulseRate=()=>inMenu()?1:st.paused||st.over?0:SPEEDS[speedI].v;
+// When nothing needs 60 fps (paused, the menu at rest, the end of a run after the blackout), the view draws
+// at about 30 fps. Touch, a drag, a zoom, a camera move and the menu's motions keep the full rate.
+const IDLE_MS=1000/30-4;let drawnAt=0;
+function idleNow(now){
+  if(drag||(pdrag&&pdrag.on)||Math.abs(zoom.z-zoom.tz)>.002||handNow(now)) return false;
+  const c=st.cam,b=st.bounds;if(Math.abs(c.x0-b.x0)+Math.abs(c.x1-b.x1)+Math.abs(c.y0-b.y0)+Math.abs(c.y1-b.y1)>.02) return false;
+  if(inMenu()) return !menuAnims.length&&!emerge&&!sliding&&swipeOrigin===null&&!swipe;
+  if(st.over) return !!st.overAt&&now-st.overAt>3500;
+  return st.paused;
+}
 function frame(now){
   if(botMode) return;
+  if(now-drawnAt<IDLE_MS&&idleNow(now)){requestAnimationFrame(frame);return}
+  drawnAt=now;
   const dt=Math.max(0,Math.min(0.05,(now-last)/1000));last=now;dtDraw=dt;
-  if(!st.paused&&!st.over) update(dt*SPEEDS[speedI].v*(toastOpen()?0.5:1));
+  if(!st.paused&&!st.over) update(dt*SPEEDS[speedI].v);
   pulsePh=(pulsePh+dt*1.1*pulseRate())%.5;
   beaconT=(beaconT+dt*pulseRate())%BEACON.clock;
   flashes.forEach(f=>f.t-=dt);
   ripples.forEach(r=>r.t+=dt);ripples=ripples.filter(r=>r.t<r.dur);
+  // the rings of a lesson: one after another
+  if(pings.length){pings.forEach(p=>p.t+=dt);for(const p of pings) if(p.t>=0) ripple(p.x,p.y,p.c,1.8,1.2);pings=pings.filter(p=>p.t<0)}
   floats.forEach(f=>f.t+=dt);floats=floats.filter(f=>f.t<f.dur);
   stepMenu(now);updateView(dt);sync3D(now);R3.render(scene,cam3);overlay2D(now);
   hudAcc+=dt;if(hudAcc>0.2){hudAcc=0;updateHud()}
-  if(!st.paused&&!st.over&&!tut){saveAcc+=dt;if(saveAcc>5){saveAcc=0;saveRun()}}
+  if(!st.paused&&!st.over){saveAcc+=dt;if(saveAcc>5){saveAcc=0;saveRun()}}
   requestAnimationFrame(frame);
 }
 
@@ -3163,12 +3451,12 @@ const easeIn=t=>t*t, easeOut=t=>1-(1-t)*(1-t);
 function seeded(a){return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
 // The globals of the real game are set aside while a scripted game runs, and put back after, in the same task.
 function withShowcaseState(fn){
-  const saved={pipe,links,water,wires,cross,bridge,occ,plants,houses,st,flashes,drag,hover,allocAcc,ripples,linkBorn,energized,floats,contours,cityI,view,tut,zoom,silent};
+  const saved={pipe,links,water,wires,cross,bridge,occ,plants,houses,st,flashes,drag,hover,allocAcc,ripples,linkBorn,energized,floats,contours,cityI,view,zoom,silent};
   const random=Math.random;
-  previewing=true;silent=true;tut=null;drag=null;hover=-1;view={s:0,ox:0,oy:0};zoom={z:1,tz:1,fx:0,fy:0,tfx:0,tfy:0,full:2};
+  previewing=true;silent=true;drag=null;hover=-1;view={s:0,ox:0,oy:0};zoom={z:1,tz:1,fx:0,fy:0,tfx:0,tfy:0,full:2};
   try{return fn()}finally{
     Math.random=random;previewing=false;
-    ({pipe,links,water,wires,cross,bridge,occ,plants,houses,st,flashes,drag,hover,allocAcc,ripples,linkBorn,energized,floats,contours,cityI,view,tut,zoom,silent}=saved);
+    ({pipe,links,water,wires,cross,bridge,occ,plants,houses,st,flashes,drag,hover,allocAcc,ripples,linkBorn,energized,floats,contours,cityI,view,zoom,silent}=saved);
   }
 }
 
@@ -3178,7 +3466,7 @@ const nbr4=i=>{const x=cx(i),y=cy(i),out=[];if(x>0)out.push(i-1);if(x<COLS-1)out
 function landNear(h,R=3){
   for(let r=1;r<=R;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){
     const x=h.x+dx,y=h.y+dy;
-    if(Math.max(Math.abs(dx),Math.abs(dy))===r&&x>=0&&y>=0&&x<COLS&&y<ROWS&&canBuildPlant(x,y)) return {x,y};
+    if(Math.max(Math.abs(dx),Math.abs(dy))===r&&x>=0&&y>=0&&x<COLS&&y<ROWS&&canBuildPlant(x,y)&&!locksHome(x,y,h.color)) return {x,y};
   }
   return null;
 }
@@ -3199,13 +3487,21 @@ function joinNet(p,h){
       if(net[j]){prev[j]=i;end=j;break}
       const e=entryCost(j,c);if(e<0||occ[j])continue;prev[j]=i;cost[j]=cost[i]+e;q.push(j)}}
   if(end<0||cost[prev[end]]>st.money)return;
-  let last=-1;for(let i=end;i>=0;i=prev[i]){if(!placeAt(i,c))break;if(last>=0)links.add(lk(last,i,c));last=i}
+  let last=-1;for(let i=end;i>=0;i=prev[i]){if(!placeAt(i,c))break;if(last>=0)links.add(lk(last,i,c));last=i}netVer++;
   allocate();
 }
 // a new plant near customer h, joined to its network when h has one: for a network whose plants are all at the max
+// With no site near h, it buys land for sale at the town edge when LANDBOT says so (the balance bots change LANDBOT).
+// The menu's player buys land only when the town has no free site for that colour at all.
+let LANDBOT={ok:(h,cost)=>st.money>=cost+5&&!siteFree(h.color),pick:h=>landNearest(h)};
+// a free plant site of colour c anywhere in the town (no cache: the bots change the town faster than the cache)
+function siteFree(c){const b=st.bounds;for(let y=b.y0;y<=b.y1;y++)for(let x=b.x0;x<=b.x1;x++)if(canBuildPlant(x,y)&&!locksHome(x,y,c))return true;
+  for(const i of st.land||[])if(canBuildPlant(cx(i),cy(i))&&!locksHome(cx(i),cy(i),c))return true;return false}
 function plantNear(h){
   if(st.money<plantCost()+5)return false;
-  const sq=landNear(h,6);if(!sq)return false;
+  let sq=landNear(h,6);
+  if(!sq&&landMode()){const o=LANDBOT.pick(h),lo=o&&landOffer(o.x,o.y,h.color);if(lo&&LANDBOT.ok(h,plantCost()+lo.cost))sq=o}
+  if(!sq)return false;
   const pc=st.plantColor;st.plantColor=h.color;const ok=buyPlant(idx(sq.x,sq.y));st.plantColor=pc;
   if(ok&&h.share>0)joinNet(occ[idx(sq.x,sq.y)],h);
   return ok;
@@ -3265,7 +3561,7 @@ function routeHome(h){
   }
   const end=target>=0?target:fallback;if(end<0||cost[end]>st.money) return;
   let last=-1;
-  for(let i=end;i>=0;i=prev[i]){if(!placeAt(i,c))break;if(last>=0)links.add(lk(last,i,c));last=i}
+  for(let i=end;i>=0;i=prev[i]){if(!placeAt(i,c))break;if(last>=0)links.add(lk(last,i,c));last=i}netVer++;
   allocate();
 }
 const autoRoute=()=>{for(const h of houses) if(!(h.share>0)) routeHome(h)};
@@ -3306,7 +3602,7 @@ function showTown(i){
   ({links,water,wires,cross,bridge,occ,plants,houses,st,energized}=structuredClone(s.state));pipe=s.pipe;contours=s.contours;
   ripples=[];floats=[];flashes=[];linkBorn=new Map();drag=null;hover=-1;
   for(const e of plants.concat(houses)){delete e.vis;delete e.litAt;e.born=Math.min(e.born,st.t-1)}
-  st.paused=true;st.over=false;st.mode='draw';fitBounds();st.cam={...st.bounds};
+  st.paused=true;st.over=false;st.mode='draw';fitBounds();st.cam={...st.bounds};camTurn=-1;
   zoom={z:1,tz:1,fx:0,fy:0,tfx:0,tfy:0,full:2};groundDirty=true;
 }
 
@@ -3443,15 +3739,15 @@ let fadedMats=null;
 // cables, bridges and crossovers of the menu town fade before the run takes over
 function fadeCables(f){
   // a mesh with no opacity still casts a shadow, so the shadows go when the fade starts
-  if(!fadedMats){fadedMats=[];cableG.traverse(n=>{if(!n.isMesh)return;n.userData.cs=n.castShadow;n.castShadow=false;
+  if(!fadedMats){fadedMats=[];shadowsChanged();cableG.traverse(n=>{if(!n.isMesh)return;n.userData.cs=n.castShadow;n.castShadow=false;
     if(!CABLE.includes(n.material)){n.userData.mat=n.material;n.material=n.material.clone();n.material.transparent=true;fadedMats.push(n.material)}})}
-  fadedMats.forEach(m=>m.opacity=f);cableG.visible=f>.01;
+  fadedMats.forEach(m=>m.opacity=f);if(cableG.visible!==f>.01)shadowsChanged();cableG.visible=f>.01;
 }
 // the cables get their own materials and shadows back
 function unfadeCables(){
   cableG.traverse(n=>{if(!n.isMesh)return;if(n.userData.mat){n.material.dispose();n.material=n.userData.mat;delete n.userData.mat}
     if('cs' in n.userData){n.castShadow=n.userData.cs;delete n.userData.cs}});
-  fadedMats=null;cableG.visible=true;
+  fadedMats=null;cableG.visible=true;shadowsChanged();
 }
 function finishEntry(){
   const E=entry;entry=null;
@@ -3495,7 +3791,7 @@ function vanishOrder(keep){
 function exitCity(){
   if(exitAnim) return;
   $('paused').hidden=true;$('over').hidden=true;hideToast();
-  if(reduceMotion||tut){openMenu();return}
+  if(reduceMotion){openMenu();return}
   st.paused=true;zoom.tz=1;floats=[];ripples=[];flashes=[];
   const town=showcaseFor(cityI).state,same=(a,b)=>a.x===b.x&&a.y===b.y&&a.color===b.color;
   // the run's buildings that stand where the menu town has the same building
@@ -3592,7 +3888,8 @@ $('nextCity').onclick=()=>slideToCity(cityI+1);
 $('rail').onclick=e=>{const b=e.target.closest('.tick');if(b)slideToCity(+b.dataset.i)};
 $('helpBtn').onclick=()=>{$('help').hidden=false;$('help').scrollTop=0;$('helpBack').focus({preventScroll:true})};
 $('helpBack').onclick=()=>{$('help').hidden=true;$('helpBtn').focus()};
-$('tutBtn').onclick=()=>startTutorial(cityI);
+$('tipsBtn').onclick=()=>{forgetLessons();const b=$('tipsBtn');b.textContent='Tips will show again';b.disabled=true;
+  setTimeout(()=>{b.textContent='Show tips again';b.disabled=false},2500)};
 $('mapBtn').onclick=()=>{$('cityMap').hidden=false;drawMap();$('mapClose').focus()};
 $('mapClose').onclick=()=>{$('cityMap').hidden=true;$('mapBtn').focus()};
 $('cityMap').addEventListener('click',e=>{if(e.target===$('cityMap')||e.target===$('mapCv'))$('cityMap').hidden=true});
@@ -3653,7 +3950,7 @@ function drawMap(){
   g.fillStyle=theme.bg;g.fillRect(P.x,P.y,P.w,P.h);g.globalAlpha=.35;g.fillStyle=theme.water;g.fillRect(P.x,P.y,P.w,P.h);g.globalAlpha=1;
   const shape=r=>{g.beginPath();for(let k=0;k<r.length;k+=2)g[k?'lineTo':'moveTo'](X(r[k]),Y(r[k+1]));g.closePath()};
   g.lineJoin='round';g.lineWidth=1;
-  for(const r of LAND){shape(r);g.fillStyle=theme.surface;g.fill();if(theme.glow){g.globalAlpha=.6;g.fillStyle=theme.line;g.fill()}g.globalAlpha=.45;g.strokeStyle=theme.muted;g.stroke();g.globalAlpha=1}
+  for(const r of LAND){shape(r);g.fillStyle=theme.surface;g.fill();g.globalAlpha=.45;g.strokeStyle=theme.muted;g.stroke();g.globalAlpha=1}
   for(const r of LAKES){shape(r);g.globalAlpha=.6;g.fillStyle=theme.water;g.fill();g.globalAlpha=1}
   g.restore();
   // the grid
@@ -3697,15 +3994,13 @@ function drawMap(){
     if(s2.moved){const end=s2.box.y+s2.box.h<p[1]?[s2.x,s2.box.y+s2.box.h-2]:[s2.x,s2.y];g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(...end);g.stroke()}
     g.beginPath();g.arc(p[0],p[1],3.5,0,Math.PI*2);g.fill()});
 }
-// a new theme redraws the menu's icons and the map in its colors
+// the dimmed palette (dark mode on or off) redraws the menu's icons and the map in its colors
 const redrawMenu=()=>{if(inMenu())renderMenu()};
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>setTimeout(redrawMenu,60));
 new MutationObserver(()=>setTimeout(redrawMenu,60)).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 new ResizeObserver(()=>{if(!inMenu())return;layoutMenu();if(!$('cityMap').hidden)drawMap()}).observe(stage);
 
 $('againBtn').onclick=()=>startCity(cityI);
-$('coachSkip').onclick=()=>{const final=tut&&tut.step>=TUT_FINAL;endTutorial(!final)}; // skip: go straight to the chosen city; at the end: back to the menu
-$('coachPlay').onclick=()=>endTutorial(true);
 $('cityBtn').onclick=exitCity;
 $('muteBtn').onclick=()=>{audioInit();setMuted(!muted);if(!muted)sfx.click()};
 setMuted(muted);
@@ -3721,9 +4016,11 @@ if(desktop){
 }
 
 newGame();
-// very first launch: skip the menu and open straight into the night intro and tutorial;
-// later launches open a saved run paused, or the menu
-if(!tutDone()) startTutorial(cityI,true);
+// very first launch: no menu and no tutorial. The first run starts at once in Godalming, the first city:
+// two colours, no fuel and the slowest town. The lessons teach each tool when it first matters.
+// Later launches open a saved run paused, or the menu.
+let firstLaunch=false;try{firstLaunch=localStorage.getItem('wattsville-started')!=='1'&&!localStorage.getItem(RUN_KEY)&&!CITIES.some(c=>bestFor(c)>0);localStorage.setItem('wattsville-started','1')}catch(e){}
+if(firstLaunch) startCity(0);
 else if(!resumeRun()) openMenu();
 requestAnimationFrame(frame);
 })();
