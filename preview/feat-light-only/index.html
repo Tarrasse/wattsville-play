@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head>
-<!-- wattsville-preview: feat/light-only@0d5311c -->
+<!-- wattsville-preview: feat/light-only@3480a07 -->
 <meta name="robots" content="noindex"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Wattsville 3D</title><meta name="theme-color" content="#dde3dd" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#bcc1bc" media="(prefers-color-scheme: dark)"><meta name="claude:viewport-fit-sides" content="cover"><link rel="stylesheet" href="fonts/fonts.css"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#dde3dd;color:#141413}@media (prefers-color-scheme:dark){body{background:#bcc1bc}}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <style>
 /* Layout: one-screen game. Thin status bar on top, the survey-map canvas fills the middle, tool tray at the bottom. */
@@ -437,7 +437,7 @@ body.in-menu .notices{display:none}
         <ul>
           <li>Each city makes its power one way: water, coal, wind, nuclear or gas. Each kind of plant has a rule for where it can stand. Drag the Plant tile onto the map: a green square shows where a plant can stand.</li>
           <li>Drag from a plant, home or cable to lay cable ($1 a square, $8 more over water). Erase cable to get the money back.</li>
-          <li>Each plant powers as many homes as its pips. Too many homes on one network share the power: they all dim and pay less. Hold a plant to add 2 pips, or tap it to see its week, upgrade it or sell it. A plant takes 3 upgrades at most; after that, build a new plant.</li>
+          <li>Each plant powers as many homes as its pips. Too many homes on one network share the power: they all dim and pay less. Hold a plant to add 2 pips, or tap it to see its week, upgrade it or sell it. A plant takes 3 upgrades at most; after that, build a new plant. When the full town has no free square for a plant, drag the Plant tile to the town edge to buy land; each purchase costs more.</li>
           <li>Each color is a voltage for one kind of customer: amber for homes, blue for factories, magenta for tram depots, green for charging stations. Factories and depots use 2 pips but pay more.</li>
           <li>Each lit home pays $30 a week; with every home lit, pay is ×1.25. Each week ends with bills for cable, plants and fuel. The chip next to your cash shows your profit a week: tap it for the details. It glows when a week ends: tap it to see the week's statement.</li>
           <li>The town has a size limit. When it has no more room, it grows up: a home becomes an apartment block, then a tower block, and other customers get more floors. Each level needs more pips and pays more. Scaffolding and a <b>+</b> show over a building for a few seconds before it rises: add capacity to its network, or it browns out.</li>
@@ -550,6 +550,10 @@ const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const idx=(x,y)=>y*COLS+x, cx=i=>i%COLS, cy=i=>Math.floor(i/COLS);
 let best=0; try{best=+localStorage.getItem('livewire-best')||0}catch(e){}
 let ripples=[],linkBorn=new Map(),energized=new Map();
+// the cable network's version: each change to links, cross or bridge adds 1, and the 3D cables are rebuilt
+let netVer=0,netRef={};
+// the version of the cable network: netVer goes up where links, crossovers and bridges change, and on new arrays
+function cableSig(){if(links!==netRef.links||cross!==netRef.cross||bridge!==netRef.bridge){netRef={links,cross,bridge};netVer++}return netVer+':'+links.size+':'+st.colors}
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const easeOutBack=t=>1+2.70158*Math.pow(t-1,3)+1.70158*Math.pow(t-1,2);
 function ripple(x,y,c,r=1.1,dur=0.9){if(!reduceMotion&&!botMode) ripples.push({x,y,c,r,dur,t:0})}
@@ -664,7 +668,9 @@ readTheme();
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',readTheme);
 new MutationObserver(readTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 
-function inBounds(x,y){const b=st.bounds;return x>=b.x0&&x<=b.x1&&y>=b.y0&&y<=b.y1}
+// the town: the rectangle of st.bounds, and the land squares the player bought outside it (see 'buy land')
+const inRect=(x,y)=>{const b=st.bounds;return x>=b.x0&&x<=b.x1&&y>=b.y0&&y<=b.y1};
+function inBounds(x,y){return inRect(x,y)||(!!st.land&&st.land.length>0&&x>=0&&y>=0&&x<COLS&&y<ROWS&&ownedMap()[idx(x,y)]===1)}
 
 /* ---------- cities ---------- */
 // Each map is modelled on a real city in the year its first public electricity supply switched on.
@@ -680,36 +686,36 @@ const CITIES=[
   {id:'godalming',name:'Godalming',year:1881,place:'Surrey, England',source:'hydro',
    fact:'A water wheel at Westbrook Mill on the River Wey lit the town’s streets from September 1881.',
    why:'The world’s first public electricity supply: anyone in the town could ask to be connected, not only one mill or one house.',
-   plant:[-3,1],cable:40,bridges:2,cross:1,spawnMul:1.25,maxColors:2,area:[11,24],stars:[1000,13250,14250],
+   plant:[-3,1],cable:40,bridges:2,cross:1,spawnMul:1.25,maxColors:2,area:[11,24],stars:[1000,12500,13500],
    water:river([[-30,3],[-14,2],[-6,4],[2,3],[10,5],[18,4],[30,5]],1.6)},
   {id:'newyork',name:'New York',year:1882,place:'Lower Manhattan',source:'coal',
    fact:'Edison’s Pearl Street Station burned coal to turn its dynamos, and switched on for about 85 customers on 4 September 1882.',
    why:'The first central power station: one plant, cables under the streets and a meter for each paying customer. Power companies still work this way.',
-   plant:[3,1],cable:45,bridges:3,cross:1,spawnMul:1,maxColors:3,area:[11,24],stars:[1000,5250,6750],
+   plant:[3,1],cable:45,bridges:3,cross:1,spawnMul:1,maxColors:3,area:[11,24],stars:[750,4500,7000],
    // Manhattan narrows to its southern tip between the Hudson (west) and the East River (east)
    water:(x,y)=>{const s=Math.max(0,y-2)*0.6,L=-8+s,R=7-s;return (x<=L&&x>L-3)||(x>=R&&x<R+2)||y>=9}},
   {id:'askov',name:'Askov',year:1891,place:'Jutland, Denmark',source:'wind',
    fact:'Poul la Cour built test wind turbines at the Askov folk high school from 1891, and trained the first “wind electricians”.',
    why:'La Cour measured the wind like a scientist and showed that farms and villages could make their own power. Denmark still leads the world in wind power.',
-   plant:[1,-1],cable:40,bridges:2,cross:1,spawnMul:1.1,maxColors:3,area:[11,24],stars:[1250,5250,7000],
+   plant:[1,-1],cable:40,bridges:2,cross:1,spawnMul:1.1,maxColors:3,area:[11,24],stars:[1250,4750,7750],
    // open farmland with a small lake and a stream
    water:anyOf((x,y)=>Math.hypot((x+11)/1.4,y-6)<2.4,river([[-11,6],[-4,9],[4,10],[30,12]],1.0))},
   {id:'niagara',name:'Niagara Falls',year:1896,place:'New York, USA',source:'hydro',
    fact:'From 16 November 1896, the Adams Power Plant at Niagara Falls sent AC power to Buffalo, about 30 km away.',
    why:'Niagara proved that alternating current (AC) can carry power far from where it is made. It ended the “war of the currents”: the grids of the world use AC.',
-   plant:[-3,0],cable:45,bridges:4,cross:1,spawnMul:1.15,maxColors:4,area:[11,24],stars:[750,2750,4250],
+   plant:[-3,0],cable:45,bridges:4,cross:1,spawnMul:1.15,maxColors:4,area:[11,24],stars:[750,2000,4750],
    // the Niagara River runs north past the town
    water:river([[-4,-20],[-3,-8],[-1,-2],[1,4],[2,20]],3.2)},
   {id:'obninsk',name:'Obninsk',year:1954,place:'Kaluga region, USSR',source:'nuclear',
    fact:'On 27 June 1954 the Obninsk plant became the first nuclear power station to supply an electricity grid.',
    why:'Obninsk started the nuclear age of electricity: a little fuel makes a lot of power, with no smoke. France now gets most of its electricity this way.',
-   plant:[-6,-3],cable:50,bridges:3,cross:1,spawnMul:1,maxColors:4,area:[11,24],stars:[250,2500,3500],
+   plant:[-6,-3],cable:50,bridges:3,cross:1,spawnMul:1,maxColors:4,area:[11,24],stars:[750,3500,4750],
    // the Protva river runs along the north of the town
    water:river([[-30,-5],[-14,-4],[-6,-6],[2,-5],[10,-7],[30,-6]],2)},
   {id:'dubai',name:'Dubai',year:1961,place:'Deira and Bur Dubai',source:'gas',
    fact:'The Dubai Electricity Company began supplying Deira in 1961. Today, Dubai’s power stations burn natural gas.',
    why:'Dubai grew from a small trading town into a city of millions on power from oil and gas. Its gas plants also turn seawater into drinking water.',
-   plant:[-6,-1],cable:40,bridges:3,cross:1,spawnMul:1,maxColors:4,area:[11,24],stars:[750,10250,11250],
+   plant:[-6,-1],cable:40,bridges:3,cross:1,spawnMul:1,maxColors:4,area:[11,24],stars:[750,10500,11500],
    // the gas pipeline comes in from the west and runs through the town, south of the Creek
    pipe:[[-18,-3],[-7,-2],[-3,2],[4,4],[14,3],[22,-1]],
    // the Gulf coast to the north; the Creek divides Deira from Bur Dubai and ends in a lagoon
@@ -745,7 +751,11 @@ const bestFor=c=>{try{return +localStorage.getItem(BEST_KEY+c.id)||0}catch(e){re
    Stars: three targets for the profit of a run: the most cash the company had, less the money it started with,
    less refunds not spent again (st.refund: erased cable, sold plants). So erase and sell cannot raise the score.
    So a lean network beats a big wasteful one. All cities are open from the start. */
-const ECON={pay:0.25,allLit:1.25,cable:1,bridge:8,cross:10,up:15,upGrow:1.5,upFlat:0,upStep:0,upMax:3,plant:25,plantMul:1.2,first:2,saved:5};
+const ECON={pay:0.25,allLit:1.25,cable:1,bridge:8,cross:10,up:15,upGrow:1.5,upFlat:0,upStep:0,upMax:3,plant:25,plantMul:1.2,first:2,saved:5,
+  // buy land (see 'buy land'): land 'clear' | 'off' (the harness flag); the first purchase costs landK times the next
+  // plant, and each purchase costs landMul times the one before
+  // purchases, at most landRing squares out from the town's edge
+  land:'clear',landK:1,landMul:2,landRing:2};
 // pacing: seconds a powered home takes to fully recover; an unconnected home to go dark; the brownout
 // dimming divisor; and how often homes appear (start, fastest, and how quickly it speeds up)
 const BAL={recover:30,dark:70,brown:40,spawnStart:14,spawnMin:6,spawnRamp:120,
@@ -928,7 +938,7 @@ function freeCell(minD,color){
   const b=st.bounds;
   for(let k=0;k<300;k++){
     const x=rnd(b.x0,b.x1),y=rnd(b.y0,b.y1),i=idx(x,y);
-    if(water[i]||occ[i]||wires[i].length||cross[i]) continue;
+    if(water[i]||occ[i]||wires[i].length||cross[i]||(st.land&&st.land.length&&ownedMap()[i])) continue;
     if(!farFromEntities(x,y,minD)||inPlantZone(x,y)) continue;
     if(underControls(x,y)) continue;
     // a new lot must not be closed in, and must not close in a customer
@@ -1029,6 +1039,58 @@ function inPlantZone(x,y){
 }
 function freeLand(x,y){const i=idx(x,y);return inBounds(x,y)&&!occ[i]&&!water[i]&&!wires[i].length&&!cross[i]}
 const canBuildPlant=(x,y)=>freeLand(x,y)&&!plantRule(x,y);
+/* ---------- buy land: a way out when a full town has no free plant site ----------
+   When the town is at its full size, or has no free plant site for the colour, the player can buy one square of
+   land (the trees go) next to the town, at most ECON.landRing squares out, for a new plant. The land and the plant
+   are one purchase (on a square two out, the square between joins too): the Plant tool (drag or tap) on a square just outside the town shows the price of both.
+   ECON.land='off' turns it off (the balance harness compares with it).
+   The city's rule for plants stays: water for hydro and nuclear, the pipeline for gas, the smoke and safety distance
+   from customers, open land for wind. The rule cannot be bought: it is the city's physics and its people.
+   New customers never arrive on bought land. Each purchase costs ECON.landMul times the one before. */
+let landCache={st:null,n:-1,m:null};
+function ownedMap(){
+  const n=st.land?st.land.length:0;
+  if(landCache.st!==st||landCache.n!==n){const m=new Uint8Array(N);for(const i of st.land||[])m[i]=1;landCache={st,n,m}}
+  return landCache.m;
+}
+const landMode=()=>ECON.land==='clear';
+// the price of the next square of land
+const landCost=()=>Math.round(plantCost()*ECON.landK*Math.pow(ECON.landMul,st.landN||0));
+// is land for sale for a plant of colour c? At the full size of the town, or when the town has no free site for c
+// (in Obninsk the river squares fill with customers before the town has its full size). Cached for one moment.
+let openCache={k:''};
+function landOpen(c=st.plantColor){
+  if(!landMode()||!st||!st.bounds) return false;if(atCap()) return true;
+  const k=[st.t,c,plants.length,houses.length,st.land?st.land.length:0,st.bounds.x0,st.bounds.x1,st.bounds.y0,st.bounds.y1].join();
+  if(openCache.st!==st||openCache.k!==k)openCache={st,k,v:!siteFree(c)};
+  return openCache.v;
+}
+// how many squares (x,y) is out from the town's rectangle (0 inside)
+const ringOf=(x,y)=>{const b=st.bounds;return Math.max(0,b.x0-x,x-b.x1,b.y0-y,y-b.y1)};
+// land for sale on (x,y): {cost, sq: the squares bought, side} or null. The square must be dry and empty.
+function landOffer(x,y,c=st.plantColor){
+  if(!landOpen(c)) return null;
+  if(x<0||y<0||x>=COLS||y>=ROWS||inBounds(x,y)) return null;
+  const i=idx(x,y),d=ringOf(x,y);if(water[i]||occ[i]||d>ECON.landRing) return null;
+  if(nbr4(i).some(j=>inBounds(cx(j),cy(j)))) return {cost:landCost(),sq:[i]};
+  // two squares out: the square between joins too, so that a cable can reach the plant (one purchase)
+  const k=nbr4(i).find(j=>!inBounds(cx(j),cy(j))&&!water[j]&&!occ[j]&&nbr4(j).some(n=>inBounds(cx(n),cy(n))));
+  return k===undefined?null:{cost:landCost(),sq:[i,k]};
+}
+// land for sale on (x,y) where a plant of colour c can stand by the city's rule
+const landSpot=(x,y,c)=>{const o=landOffer(x,y,c);return o&&!plantRule(x,y)?o:null};
+// is there a square of land for sale where a plant can stand? (for the lesson and the bots)
+function anyLandSpot(c=st.plantColor){
+  if(!landOpen(c)) return null;const b=st.bounds,R=ECON.landRing;
+  for(let y=Math.max(0,b.y0-R);y<=Math.min(ROWS-1,b.y1+R);y++)for(let x=Math.max(0,b.x0-R);x<=Math.min(COLS-1,b.x1+R);x++)if(landSpot(x,y,c))return {x,y};
+  return null;
+}
+// the box of the whole town (its rectangle and the land bought outside it), for the camera
+function townBox(){
+  const b=st.bounds;if(!st.land||!st.land.length) return b;
+  const o={...b};for(const i of st.land){const x=cx(i),y=cy(i);o.x0=Math.min(o.x0,x);o.x1=Math.max(o.x1,x);o.y0=Math.min(o.y0,y);o.y1=Math.max(o.y1,y)}
+  return o;
+}
 /* ---------- no locked customers: a cable of its colour can always reach a customer ---------- */
 // A flood from customer h over the squares that a cable of its colour can pass. h is open when the flood reaches
 // LOCK_K squares, a plant of its colour, or a square where a plant can stand. cable=false: only buildings and the
@@ -1088,7 +1150,7 @@ function hasC(i,c){const e=occ[i];return e?e.color===c:wires[i].includes(c)}
 
 function allocate(){
   houses.forEach(h=>{h.prev=h.powered;h.powered=false;h.share=0});plants.forEach(p=>{p.load=0;p.over=false;p.extra=0});
-  energized=new Map(); // link key -> the square current flows from (outward from the plant)
+  const en=new Map(); // link key -> the square current flows from (outward from the plant)
   for(let c=0;c<st.colors;c++){
     const vis=new Uint8Array(N);
     for(const p0 of plants){
@@ -1125,9 +1187,12 @@ function allocate(){
       let left=Math.min(cap,n);
       for(const p of ps){p.load=Math.min(p.cap,left);left-=p.load;p.over=n>cap}
       if(n>cap&&ps.length) ps[0].extra=n-cap;
-      if(n) for(const [k,from] of flow) if(!energized.has(k)) energized.set(k,from);
+      if(n) for(const [k,from] of flow) if(!en.has(k)) en.set(k,from);
     }
   }
+  // the same current as before keeps the same map, so the 3D view does not rebuild its pulses
+  let same=en.size===energized.size;if(same)for(const [k,v] of en)if(energized.get(k)!==v){same=false;break}
+  if(!same)energized=en;
   // A home that switches on after being dark for a while gets a chime and a ripple.
   // Quick flips from overloaded plants sharing power stay silent.
   for(const h of houses){
@@ -1163,7 +1228,7 @@ function placeAt(i,c){
     if(!botMode)notice('This cable blocks a home: no other cable could reach it. Go around.');return false}
   const cost=ECON.cable+(water[i]&&!bridge[i]?ECON.bridge:0)+(auto?ECON.cross:0);
   if(!spend(cost,`Cable here costs`)) return false;
-  if(water[i]) bridge[i]=1;
+  netVer++;if(water[i]) bridge[i]=1;
   // the cable preview counts the crossover: no float
   if(auto){cross[i]=1;sfx.click();if(drag&&drag.c===c)drag.cross=(drag.cross||0)+1}
   st.wkCable=(st.wkCable||0)+cost;
@@ -1173,7 +1238,7 @@ function eraseCell(i){
   if(i<0||occ[i]||!inBounds(cx(i),cy(i))) return;
   if(wires[i].length){
     if(!previewing)markBuild();
-    for(const k of links){const l=unlk(k);if(l.a===i||l.b===i){links.delete(k);linkBorn.delete(k)}}
+    netVer++;for(const k of links){const l=unlk(k);if(l.a===i||l.b===i){links.delete(k);linkBorn.delete(k)}}
     refund(wires[i].length*ECON.cable);wires[i]=[];
     if(bridge[i]){bridge[i]=0;refund(ECON.bridge)}
     if(cross[i]){cross[i]=0;refund(ECON.cross)}
@@ -1190,12 +1255,16 @@ function buyUpgrade(p){
 }
 // buy a new plant on an empty land square, in the color chosen on the tool
 function buyPlant(i){
-  const x=cx(i),y=cy(i);
-  if(!freeLand(x,y)){flashes.push({i,t:0.5});sfx.thud();return false}
+  const x=cx(i),y=cy(i),land=landOffer(x,y);
+  if(!land&&!freeLand(x,y)){flashes.push({i,t:0.5});sfx.thud();return false}
   const why=plantRule(x,y);if(why){flashes.push({i,t:0.5});sfx.thud();notice(why);return false}
-  if(locksHome(x,y,st.plantColor)){flashes.push({i,t:0.5});sfx.thud();notice('A plant here blocks a home: no cable could reach it. Build on another square.');return false}
-  const c=plantCost();if(!spend(c,`A ${TYPES[st.plantColor].name} plant costs`)) return false;
-  // the drop preview showed the price: no float
+  // land outside the town cannot close in a customer: no cable can pass it before the purchase
+  if(!land&&locksHome(x,y,st.plantColor)){flashes.push({i,t:0.5});sfx.thud();notice('A plant here blocks a home: no cable could reach it. Build on another square.');return false}
+  const c=plantCost(),lc=land?land.cost:0;
+  if(!spend(c+lc,land?`This land and a ${TYPES[st.plantColor].name} plant cost`:`A ${TYPES[st.plantColor].name} plant costs`)) return false;
+  // the land joins the town; the drop preview showed the price: no float
+  if(land){st.land=(st.land||[]).concat(land.sq);st.landN=(st.landN||0)+1;st.landPaid=(st.landPaid||0)+lc;
+    (st.landLog=st.landLog||[]).push(st.week);st.wkLand=(st.wkLand||0)+lc;st.wkLandN=(st.wkLandN||0)+1;groundDirty=true}
   st.built++;st.wkPlant=(st.wkPlant||0)+c;st.wkPlantN=(st.wkPlantN||0)+1;
   addEntity('plant',st.plantColor,x,y).paid=c;ensureSupply(st.plantColor);allocate();return true;
 }
@@ -1207,7 +1276,7 @@ function sellPlant(p){
   const i=idx(p.x,p.y),v=sellValue(p),saves=Math.round(plantUpkeep(p)+plantFuel(p));
   if(!previewing)markBuild();
   plants.splice(plants.indexOf(p),1);occ[i]=null;
-  for(const k of links){const l=unlk(k);if(l.a===i||l.b===i){links.delete(k);linkBorn.delete(k)}}
+  netVer++;for(const k of links){const l=unlk(k);if(l.a===i||l.b===i){links.delete(k);linkBorn.delete(k)}}
   refund(v);sfx.erase();ripple(p.x+.5,p.y+.5,p.color,1.6,0.9);floatText(p.x+.5,p.y,`Sold +$${v} \u00b7 bills \u2212$${saves}/wk`);
   ensureSupply(p.color);allocate();return true;
 }
@@ -1242,7 +1311,7 @@ $('pcSell').onclick=()=>{if(cardPlant&&sellPlant(cardPlant)){closePlantCard();up
 $('pcClose').onclick=closePlantCard;
 
 /* ---------- camera ---------- */
-let W=0,H=0,DPR=1,view={s:0,ox:0,oy:0};
+let W=0,H=0,DPR=1,view={s:0,ox:0,oy:0},LAY=null,layAt=0;
 const MAX_SQUARE=72; // CSS pixels per square
 const barEl=document.querySelector('.bar'), trayEl=document.querySelector('.tray');
 // The canvas holds at most about 8 million pixels (4K): a 5K full screen at 2x would be 15 million,
@@ -1250,7 +1319,7 @@ const barEl=document.querySelector('.bar'), trayEl=document.querySelector('.tray
 const MAX_PIXELS=8.3e6;
 function resize(){
   const r=stage.getBoundingClientRect();
-  W=r.width;H=r.height;DPR=Math.max(1,Math.min(2,window.devicePixelRatio||1,Math.sqrt(MAX_PIXELS/Math.max(1,W*H))));cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);if(onResize)onResize();
+  LAY=null;W=r.width;H=r.height;DPR=Math.max(1,Math.min(2,window.devicePixelRatio||1,Math.sqrt(MAX_PIXELS/Math.max(1,W*H))));cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);if(onResize)onResize();
   if(st&&st.bounds) fitBounds();
 }
 // The buildable district. Its size does not depend on the screen: the short side starts at 9 squares and
@@ -1271,7 +1340,8 @@ function fitBounds(){
   if(bWide!==(a>=1)&&b.x1-b.x0!==b.y1-b.y0){
     // the screen turned: the town turns when everything built fits in the new direction
     const inNb=i=>{const x=cx(i),y=cy(i);return x>=nb.x0&&x<=nb.x1&&y>=nb.y0&&y<=nb.y1};
-    let fits=true;for(let i=0;i<N&&fits;i++)if((occ[i]||wires[i].length)&&!inNb(i))fits=false;
+    // bought land sits next to the old rectangle: a town with bought land keeps its direction
+    let fits=!(st.land&&st.land.length);for(let i=0;i<N&&fits;i++)if((occ[i]||wires[i].length)&&!inNb(i))fits=false;
     if(fits){st.bounds=nb;return}
     // else the town keeps its direction (and grows in it); the camera turns instead
     nb=box(bWide);
@@ -1282,20 +1352,35 @@ function fitBounds(){
 // the screen's short side. -1: take the target at once (a new or resumed run).
 let camTurn=-1;
 new ResizeObserver(resize).observe(stage);resize();
+// the land for sale on screen (its box), while the player uses the Plant tool and the town has no free site:
+// the camera then shows it too, so that it is not at the screen edge (the player's tap starts it)
+let landView=null;
+// The sizes of the controls that the map keeps clear of. A read forces the browser to lay out the page, so
+// the values are kept: they are read again when a control changes size, the page class changes, or after 0.25 s.
+function layout(){
+  const now=performance.now();if(LAY&&now-layAt<250)return LAY;layAt=now;
+  const bar=document.querySelector('.bar'),dock=document.querySelector('.dock');
+  LAY={barB:bar.getBoundingClientRect().bottom-parseFloat(getComputedStyle(bar).paddingBottom),dockT:dock.getBoundingClientRect().top};
+  return LAY;
+}
+{const lost=()=>{LAY=null};const ro=new ResizeObserver(lost);
+  for(const el of [document.querySelector('.bar'),document.querySelector('.dock')])if(el)ro.observe(el);
+  new MutationObserver(lost).observe(document.body,{attributes:true,attributeFilter:['class']});addEventListener('resize',lost)}
 function updateView(dt){
-  const c=st.cam,b=st.bounds,k=1-Math.pow(0.02,dt);
+  const tb=townBox(),k=1-Math.pow(0.02,dt);
+  const b=landView?{x0:Math.min(tb.x0,landView.x0),y0:Math.min(tb.y0,landView.y0),x1:Math.max(tb.x1,landView.x1),y1:Math.max(tb.y1,landView.y1)}:tb,c=st.cam;
   for(const key of ['x0','y0','x1','y1']) c[key]+=(b[key]-c[key])*k;
   const m=0.8,cw=c.x1-c.x0+1+m*2,ch=c.y1-c.y0+1+m*2;
-  const tall=H>W*1.15, bar=document.querySelector('.bar'), dock=document.querySelector('.dock');
-  const topI=tall?Math.max(0,bar.getBoundingClientRect().bottom-parseFloat(getComputedStyle(bar).paddingBottom)+4):0;
-  const botI=tall?Math.max(0,H-dock.getBoundingClientRect().top+6):0, rightI=0;
+  const L=layout(),tall=H>W*1.15;
+  const topI=tall?Math.max(0,L.barB+4):0;
+  const botI=tall?Math.max(0,H-L.dockT+6):0, rightI=0;
   let ah=Math.max(120,H-topI-botI),aw=Math.max(120,W-rightI),ax=0,ay=topI;
   if(!$('intro').hidden){
     const m=menuArea(),p=menuMix(performance.now());
     ax=m.x+(ax-m.x)*p;ay=m.y+(ay-m.y)*p;aw=m.w+(aw-m.w)*p;ah=m.h+(ah-m.h)*p;
   }
   // the town's long side runs along the screen's long side: if the bounds do not, the camera turns 90°
-  const turnTo=$('intro').hidden&&b.x1-b.x0!==b.y1-b.y0&&(b.x1-b.x0>b.y1-b.y0)!==(aw>=ah)?1:0;
+  const turnTo=$('intro').hidden&&tb.x1-tb.x0!==tb.y1-tb.y0&&(tb.x1-tb.x0>tb.y1-tb.y0)!==(aw>=ah)?1:0;
   camTurn=camTurn<0?turnTo:camTurn+(turnTo-camTurn)*k;
   const th=camTurn*Math.PI/2,co=Math.cos(th),si=Math.sin(th),bw=co*cw+si*ch,bh=co*ch+si*cw;
   // the ground is seen at an angle, so its depth shows shorter; leave room above for the tallest buildings
@@ -1405,7 +1490,7 @@ cv.addEventListener('pointermove',e=>{
     if(!placeAt(j,drag.c)){flashes.push({i:j,t:0.5});sfx.thud();drag=null;break}
     if(st.money<before){sfx.tick();drag.spent+=before-st.money}
     const k=lk(drag.last,j,drag.c);
-    if(!links.has(k)){links.add(k);linkBorn.set(k,{t:performance.now(),from:drag.last});changed=true}
+    if(!links.has(k)){links.add(k);netVer++;linkBorn.set(k,{t:performance.now(),from:drag.last});changed=true}
     drag.last=j;
   }
   // only re-route power when the network actually changed, not on every finger movement
@@ -1449,8 +1534,10 @@ function plantDragAt(x,y){
   const r=cv.getBoundingClientRect(),el=document.elementFromPoint(x,y);
   pdrag.x=x;pdrag.y=y;
   pdrag.i=el&&el.closest('.dock,.bar,.overlay,#pcard')?-1:toCell(x-r.left,y-r.top);
-  const i=pdrag.i,ok=i>=0&&inBounds(cx(i),cy(i))&&freeLand(cx(i),cy(i)),rule=ok&&plantRule(cx(i),cy(i));
-  pdrag.why=i<0?'':!ok?'Can\u2019t build here':rule?shortRule(rule):!plantSpot(cx(i),cy(i),pdrag.color)?'Blocks a home':st.money<plantCost()?'Not enough money \u00b7 '+fmt$(plantCost()):'';
+  const i=pdrag.i,land=i>=0?landOffer(cx(i),cy(i),pdrag.color):null,ok=i>=0&&(!!land||inBounds(cx(i),cy(i))&&freeLand(cx(i),cy(i))),rule=ok&&plantRule(cx(i),cy(i));
+  // land for sale: the price of the land and the plant together
+  const cost=plantCost()+(land?land.cost:0);pdrag.land=land&&!rule?land:null;
+  pdrag.why=i<0?'':!ok?'Can\u2019t build here':rule?shortRule(rule):!land&&!plantSpot(cx(i),cy(i),pdrag.color)?'Blocks a home':st.money<cost?'Not enough money \u00b7 '+fmt$(cost):'';
   pdrag.ok=i>=0&&!pdrag.why;
 }
 function endPlantDrag(drop){
@@ -1659,8 +1746,13 @@ const LESSONS=[
    text:()=>'Rings mark a customer that goes dark. If one goes fully dark, the run ends.'},
   {id:'short',when:()=>{const c=shortOf(),p=c>=0&&fixPlant(c);return !!p&&{map:p}},done:()=>shortOf()<0,
    text:at=>`${cap1(COLOR_NAMES[at.map.color])} needs more pips than its plants have. Hold a plant to add 2 pips (${fmt$(upCost(at.map))}).`},
-  {id:'max',when:()=>{const c=shortOf();return c>=0&&learned.has('short')&&plants.filter(p=>p.color===c).every(atMax)&&{tool:'tPlant',color:c}},
+  {id:'max',when:()=>{const c=shortOf();return c>=0&&learned.has('short')&&plants.filter(p=>p.color===c).every(atMax)&&!!anySite(c)&&{tool:'tPlant',color:c}},
    text:at=>`${cap1(COLOR_NAMES[at.color])} plants have all ${ECON.upMax} upgrades. Drag the Plant tile onto the map to build one more.`},
+  // no free plant site and the colour is short: land for sale at the edge, near a dim customer of that colour
+  {id:'land',when:()=>{const c=shortOf();if(c<0||!plants.filter(p=>p.color===c).every(atMax)||anySite(c))return false;
+     const sq=landNearest(houses.find(h=>h.color===c&&!h.powered)||plants.find(p=>p.color===c));return !!sq&&{map:{x:sq.x,y:sq.y,color:c},tool:'tPlant'}},
+   done:()=>shortOf()<0,
+   text:()=>`No free land for a plant. Drag the Plant tile to the town edge to buy land (${fmt$(landCost())}) for it.`},
   {id:'week',when:()=>st.stmtNew&&st.lastW&&{},done:()=>!st.stmtNew,
    text:()=>(st.lastW.wk===1?'Week 1 is over, and the bills start now.':`Week ${st.lastW.wk} is over.`)+' Tap the chip at the top for the weekly statement.'},
   {id:'erase',when:()=>{const d=deadAt&&wallMs()-deadAt>=5000&&deadEnd();return !!d&&{map:d,tool:'tErase'}},
@@ -1719,6 +1811,16 @@ function checkLessons(force){
     const at=L.when();if(!at) continue;
     showLesson(L.id,L.text(at),at,L.done&&(()=>L.done(at)));return;
   }
+}
+// a free plant site of colour c in the town, or null
+function anySite(c){const b=st.bounds;for(let y=b.y0;y<=b.y1;y++)for(let x=b.x0;x<=b.x1;x++)if(plantSpot(x,y,c))return {x,y};
+  for(const i of st.land||[])if(plantSpot(cx(i),cy(i),c))return {x:cx(i),y:cy(i)};return null}
+// the square of land for sale (where a plant can stand) nearest to e, or null
+function landNearest(e){
+  if(!e||!landOpen(e.color)) return null;const b=st.bounds,R=ECON.landRing;let best=null,bd=1e9;
+  for(let y=Math.max(0,b.y0-R);y<=Math.min(ROWS-1,b.y1+R);y++)for(let x=Math.max(0,b.x0-R);x<=Math.min(COLS-1,b.x1+R);x++){
+    if(inRect(x,y))continue;const d=Math.abs(x-e.x)+Math.abs(y-e.y);if(d<bd&&landSpot(x,y,e.color)){bd=d;best={x,y}}}
+  return best;
 }
 // the city's building rule, and the fuel price where plants burn fuel: the first time the player picks up a plant there
 function learnRule(){
@@ -1782,7 +1884,7 @@ function statementAction(W){
   if(W.cash<0){
     if(W.bill>W.inc){const b=W.bills,big=[['cable',b.cable],['plants',b.plants],['fuel',b.fuel]].sort((x,y)=>y[1]-x[1])[0];
       return `<b>Why:</b> the bills (${nb$(W.bill)}) were more than the pay. Biggest bill: ${big[0]}, ${nb$(big[1])}.`}
-    const parts=[];if(W.nUp)parts.push(`${pl(W.nUp,'upgrade')} ${nb$(W.up)}`);if(W.nPlant)parts.push(`${pl(W.nPlant,'new plant')} ${nb$(W.plant)}`);if(W.cable>=1)parts.push(`cable ${nb$(W.cable)}`);
+    const parts=[];if(W.nUp)parts.push(`${pl(W.nUp,'upgrade')} ${nb$(W.up)}`);if(W.nPlant)parts.push(`${pl(W.nPlant,'new plant')} ${nb$(W.plant)}`);if(W.nLand)parts.push(`land ${nb$(W.land)}`);if(W.cable>=1)parts.push(`cable ${nb$(W.cable)}`);
     return `<b>Why:</b> building cost more than the week earned${parts.length?': '+parts.join(', '):''}. The new pips and cable pay it back in the next weeks.`;
   }
   for(let c=0;c<st.colors;c++){const n=demOf(c)-capOf(c);if(n>0){const p=fixPlant(c);return `<b>${cap1(COLOR_NAMES[c])} is ${pl(n,'pip')} short.</b> Its customers dim and pay less.${p?` +2 pips cost ${nb$(upCost(p))}.`:` Its plants are at the max: build a new plant (${nb$(plantCost())}).`}`}}
@@ -1835,8 +1937,8 @@ function weekEnd(){
   const income=st.weekIn||0;st.weekIn=0;
   // the change in cash this week; building is what is left: income − bills + refunds − change
   const ref=Math.round(st.wkRefund||0),cash=Math.round(st.money-(st.wkCash0??st.money)),build=Math.max(0,Math.round(income-bill.total+ref-cash));
-  const W={wk:st.week,inc:Math.round(income),bill:bill.total,bills:bill,build,ref,cash,up:st.wkUp||0,nUp:st.wkUpN||0,plant:st.wkPlant||0,nPlant:st.wkPlantN||0,cable:st.wkCable||0};
-  st.wkCash0=st.money;st.wkUp=st.wkUpN=st.wkPlant=st.wkPlantN=st.wkCable=st.wkSpend=st.wkRefund=0;
+  const W={wk:st.week,inc:Math.round(income),bill:bill.total,bills:bill,build,ref,cash,up:st.wkUp||0,nUp:st.wkUpN||0,plant:st.wkPlant||0,nPlant:st.wkPlantN||0,land:st.wkLand||0,nLand:st.wkLandN||0,cable:st.wkCable||0};
+  st.wkCash0=st.money;st.wkUp=st.wkUpN=st.wkPlant=st.wkPlantN=st.wkLand=st.wkLandN=st.wkCable=st.wkSpend=st.wkRefund=0;
   st.bestWeek=Math.max(st.bestWeek??-1e9,cash);
   st.week++;st.weekT=0;sfx.week();
   fitBounds();
@@ -2419,11 +2521,19 @@ const ELEV=48*Math.PI/180,SE=Math.sin(ELEV),CE=Math.cos(ELEV);
 const glcv=document.createElement('canvas');glcv.id='gl';glcv.setAttribute('aria-hidden','true');stage.insertBefore(glcv,cv);
 const R3=new T3.WebGLRenderer({canvas:glcv,antialias:true});
 R3.shadowMap.enabled=true;R3.shadowMap.type=T3.PCFSoftShadowMap;
+// The shadow map is drawn again only when a caster changes (a build, an erase, a growth, a cable, the sun's
+// frame), and every SHADOW_STEP seconds for the turning wheels and blades. Most frames skip the shadow pass.
+R3.shadowMap.autoUpdate=false;
+const SHADOW_STEP=.5;let shadowDirty=true,shadowAt=-1e9,sunKey='';
+const shadowsChanged=()=>{shadowDirty=true};
+// parsed colours, kept: Color.set(string) parses the string each time
+const PCOL=new Map();
+const pcol=s=>{let c=PCOL.get(s);if(!c){c=new THREE.Color(s);PCOL.set(s,c)}return c};
 const scene=new T3.Scene(),FOV=30,cam3=new T3.PerspectiveCamera(FOV,1,.1,500);scene.fog=new T3.Fog(0xffffff,40,120);
 const hemi=new T3.HemisphereLight(0xffffff,0x8a958f,.62);scene.add(hemi);
 const sun=new T3.DirectionalLight(0xffffff,.5);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0008;scene.add(sun);scene.add(sun.target);
 const world=new T3.Group();scene.add(world);
-onResize=()=>{R3.setPixelRatio(DPR);R3.setSize(W,H,false)};onResize();
+onResize=()=>{R3.setPixelRatio(DPR);R3.setSize(W,H,false);shadowsChanged()};onResize();
 
 const _v=new T3.Vector3(),_d=new T3.Vector3(),_w=new T3.Vector3(),cA=new T3.Color(),cB=new T3.Color();
 function worldToScreen(x,z,h=0){_w.set(x,h+groundAt(x,z),z).project(cam3);return [(_w.x+1)/2*W,(1-_w.y)/2*H]}
@@ -2436,17 +2546,20 @@ const MREG=[],SHARED={};
 // building walls: the paper white of the panels (dimmed with the palette in dark mode); lit windows keep their warm light
 const colKey=k=>k.startsWith('net')?theme.nets[+k[3]]:k==='glass'?'#fff1c2':k==='wall'?theme.surface:k==='tree'?theme.tree:k==='pipFree'?theme.line:theme[k];
 function IM(k,o={}){const m=new T3.MeshStandardMaterial(Object.assign({roughness:.85,metalness:0,flatShading:true},o));m.color.set(colKey(k));m.userData.k=k;MREG.push(m);return m}
-const SM=k=>SHARED[k]||(SHARED[k]=IM(k));
+// a shared material is the same for all buildings: their parts can be drawn as one batch (see BATCHES)
+const shareM=m=>(m.userData.shared=true,m);
+const SM=k=>SHARED[k]||(SHARED[k]=shareM(IM(k)));
 const CABLE=[0,1,2,3].map(c=>IM('net'+c,{roughness:.45,flatShading:false,transparent:true}));
 // Capacity pips: flat colours on a small plate, drawn after everything else and over it (no depth test),
 // so a water wheel, a coal pile or the home in front never hides them.
 function PM(k,opacity=1){const m=new T3.MeshBasicMaterial({transparent:true,opacity,depthTest:false,depthWrite:false,fog:false});m.color.set(colKey(k));m.userData.k=k;MREG.push(m);return m}
 const PIP={plate:PM('surface',.92),edge:PM('line'),ink:PM('ink'),free:PM('pipFree'),danger:PM('danger'),over:PM('danger',.45)};
-let groundDirty=true,groundKey='';
+for(const m of Object.values(PIP))shareM(m);
+let groundDirty=true,groundKey='',waterRef=null,waterCity=-1;
 onTheme=()=>{
   for(const m of MREG)m.color.set(colKey(m.userData.k));
   R3.setClearColor(theme.fog);scene.fog.color.set(theme.fog);
-  groundDirty=true;cSig='';
+  groundDirty=true;cSig='';shadowsChanged();
 };
 
 /* geometry helpers */
@@ -2494,7 +2607,7 @@ const STATION={
     return (t,run)=>{hub.rotation.z=run&&!reduceMotion?-t*2.2:.4}},
   nuclear(g,c){lot(g);const N='net'+c;
     const tower=G('nu-t',()=>{const pts=[];for(let i=0;i<=12;i++){const y=i/12*.82;pts.push(new T3.Vector2(.14+.55*Math.pow(y-.56,2),y))}return new T3.LatheGeometry(pts,24)});
-    mesh(tower,SHARED['surface2']||(SHARED['surface2']=IM('wall',{side:T3.DoubleSide})),-.18,.04,-.08,g);
+    mesh(tower,SHARED['surface2']||(SHARED['surface2']=shareM(IM('wall',{side:T3.DoubleSide}))),-.18,.04,-.08,g);
     mesh(G('nu-band',()=>new T3.TorusGeometry(.163,.012,6,24)),SM(N),-.18,.74,-.08,g,false).rotation.x=Math.PI/2;
     mesh(G('nu-r',()=>cyl(.17,.17,.24,22)),SM(N),.25,.16,.05,g);
     mesh(G('nu-d',()=>new T3.SphereGeometry(.17,22,10,0,Math.PI*2,0,Math.PI/2)),SM('wall'),.25,.28,.05,g);
@@ -2541,10 +2654,19 @@ const WATER_Y=-.12,MARGIN=14,RES=4,GW=(COLS+2*MARGIN)*RES+1,GH=(ROWS+2*MARGIN)*R
 let cellH=new Float32Array(N),eFn=()=>0,terrainKey='',tW=new Float32Array(GW*GH),contourPts=[],treePos=[];
 const terrainGeo=new T3.PlaneGeometry(COLS+2*MARGIN,ROWS+2*MARGIN,GW-1,GH-1);terrainGeo.rotateX(-Math.PI/2);terrainGeo.translate(COLS/2,0,ROWS/2);
 terrainGeo.setAttribute('color',new T3.BufferAttribute(new Float32Array(GW*GH*3),3));
-const terrainMesh=new T3.Mesh(terrainGeo,new T3.MeshStandardMaterial({vertexColors:true,roughness:.95,metalness:0}));terrainMesh.receiveShadow=true;world.add(terrainMesh);
+// The fog at the edge of the town follows the camera's area in the shader: the vertex colours hold only the
+// paper and the river bed, so a camera move repaints nothing.
+const TFOG={uCam:{value:new T3.Vector4()},uFog:{value:new T3.Color()}};
+// aClear (0 to 1, set in paintTerrain): how far a vertex is inside bought land, which is paper too.
+// A geometry without the attribute reads 0, so only the rectangle counts.
+function edgeFog(m,k){m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,TFOG,{uK:{value:k}});
+  sh.vertexShader='uniform vec4 uCam;uniform vec3 uFog;uniform float uK;attribute float aClear;\n'+sh.vertexShader.replace('#include <color_vertex>',
+    '#include <color_vertex>\n{vec2 wq=(modelMatrix*vec4(position,1.)).xz;vec2 dd=max(max(uCam.xy-wq,wq-uCam.zw),0.);vColor.rgb=mix(vColor.rgb,uFog,uK*min(smoothstep(0.,1.4,length(dd)),1.-aClear));}')};
+  m.customProgramCacheKey=()=>'edgeFog'+k;return m}
+const terrainMesh=new T3.Mesh(terrainGeo,edgeFog(new T3.MeshStandardMaterial({vertexColors:true,roughness:.95,metalness:0}),.72));terrainMesh.receiveShadow=true;world.add(terrainMesh);
 const waterMesh=new T3.Mesh(new T3.PlaneGeometry(COLS+2*MARGIN+60,ROWS+2*MARGIN+60),new T3.MeshStandardMaterial({roughness:.22,metalness:.15,transparent:true,opacity:.9}));
 waterMesh.rotation.x=-Math.PI/2;waterMesh.position.set(COLS/2,WATER_Y,ROWS/2);waterMesh.receiveShadow=true;world.add(waterMesh);
-const contourGeo=new T3.BufferGeometry(),contourL=new T3.LineSegments(contourGeo,new T3.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.85,depthWrite:false}));world.add(contourL);
+const contourGeo=new T3.BufferGeometry(),contourL=new T3.LineSegments(contourGeo,edgeFog(new T3.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.85,depthWrite:false}),.75));world.add(contourL);
 const dotsM=new T3.InstancedMesh(G('gdot',()=>{const g=new T3.CircleGeometry(.05,10);g.rotateX(-Math.PI/2);return g}),new T3.MeshBasicMaterial(),N);dotsM.count=0;dotsM.frustumCulled=false;world.add(dotsM);
 const treeTop=new T3.InstancedMesh(G('tree',()=>new T3.ConeGeometry(.24,.62,7)),IM('tree'),900),treeTrunk=new T3.InstancedMesh(G('trunk',()=>cyl(.04,.05,.16,6)),SM('muted'),900);
 for(const m of [treeTop,treeTrunk]){m.count=0;m.castShadow=true;m.frustumCulled=false;world.add(m)}
@@ -2618,22 +2740,34 @@ function buildTerrain(){
 function pipeNear(x,z){const P=city().pipe;for(let k=0;k<P.length-1;k++){const [ax,ay]=P[k],[bx,by]=P[k+1];if(segDist(x-COLS/2-.5,z-ROWS/2-.5,ax,ay,bx,by)<.8)return true}return false}
 // colours: survey paper inside the town, fog outside it, a darker bed under the water; repainted as the town grows
 function paintTerrain(){
-  const c=st.cam,bg=new T3.Color(theme.bg),fog=new T3.Color(theme.fog).lerp(new T3.Color(theme.muted),.1),we=new T3.Color(theme.waterEdge),mu=new T3.Color(theme.muted);
-  const out=(x,z)=>{const dx=Math.max(c.x0-.15-x,x-(c.x1+1.15),0),dz=Math.max(c.y0-.15-z,z-(c.y1+1.15),0);return ss(0,1.4,Math.hypot(dx,dz))};
+  const bg=new T3.Color(theme.bg),we=new T3.Color(theme.waterEdge),mu=new T3.Color(theme.muted);
+  TFOG.uFog.value.set(theme.fog).lerp(mu,.1);
+  // the fog at the town's rectangle is a shader uniform (edgeFog); bought land squares are paper too:
+  // aClear holds 1 minus their fog, so the shader keeps the lower fog of the two
+  const b0=st.bounds,own=st.land&&st.land.length?ownedMap():null;
+  const inC=(x,z)=>x>=b0.x0&&x<=b0.x1&&z>=b0.y0&&z<=b0.y1;
+  const landOut=(x,z)=>{let o=1;const X=Math.floor(x),Z=Math.floor(z);
+    for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){const u=X+dx,v=Z+dz;if(u<0||v<0||u>=COLS||v>=ROWS||!own[idx(u,v)]||inC(u,v))continue;
+      const ex=Math.max(u-.15-x,x-(u+1.15),0),ez=Math.max(v-.15-z,z-(v+1.15),0);o=Math.min(o,ss(0,1.4,Math.hypot(ex,ez)))}
+    return o};
+  const clearAttr=(geo,n,at)=>{let a=geo.attributes.aClear;if(!own&&!a)return;
+    if(!a||a.count!==n){a=new T3.BufferAttribute(new Float32Array(n),1);geo.setAttribute('aClear',a)}
+    for(let k=0;k<n;k++)a.array[k]=own?1-landOut(...at(k)):0;a.needsUpdate=true};
+  clearAttr(terrainGeo,GW*GH,k=>[-MARGIN+(k%GW)/RES,-MARGIN+Math.floor(k/GW)/RES]);
+  if(contourGeo.attributes.color)clearAttr(contourGeo,contourPts.length/4,m=>[contourPts[m*4],contourPts[m*4+2]]);
   const col=terrainGeo.attributes.color;
-  for(let j=0;j<GH;j++)for(let i=0;i<GW;i++){const k=j*GW+i,x=-MARGIN+i/RES,z=-MARGIN+j/RES;
-    cA.copy(bg);if(tW[k]>0)cA.lerp(we,Math.min(1,tW[k]*1.3));cA.lerp(fog,.72*out(x,z));col.setXYZ(k,cA.r,cA.g,cA.b)}
+  for(let k=0;k<GW*GH;k++){cA.copy(bg);if(tW[k]>0)cA.lerp(we,Math.min(1,tW[k]*1.3));col.setXYZ(k,cA.r,cA.g,cA.b)}
   col.needsUpdate=true;
   const cc=contourGeo.attributes.color;
-  if(cc){for(let k=0,m=0;k<contourPts.length;k+=4,m++){cA.copy(bg).lerp(mu,contourPts[k+3]?.42:.2).lerp(fog,.75*out(contourPts[k],contourPts[k+2]));cc.setXYZ(m,cA.r,cA.g,cA.b)}cc.needsUpdate=true}
+  if(cc){for(let k=0,m=0;k<contourPts.length;k+=4,m++){cA.copy(bg).lerp(mu,contourPts[k+3]?.42:.2);cc.setXYZ(m,cA.r,cA.g,cA.b)}cc.needsUpdate=true}
   // grid dots on the town's land squares
   const M4=new T3.Matrix4();let n=0;
   for(let i=0;i<N;i++)if(!water[i]&&inBounds(cx(i),cy(i))){M4.makeTranslation(cx(i)+.5,cellH[i]+.006,cy(i)+.5);dotsM.setMatrixAt(n++,M4)}
   dotsM.count=n;dotsM.instanceMatrix.needsUpdate=true;dotsM.material.color.set(theme.line);
   const b=st.bounds,Q=new T3.Quaternion(),S=new T3.Vector3(),P3=new T3.Vector3(),Y=new T3.Vector3(0,1,0);
-  treePos.forEach((t,k)=>{const inside=t.x>b.x0-.6&&t.x<b.x1+1.6&&t.z>b.y0-.6&&t.z<b.y1+1.6,s=inside?0:t.s;Q.setFromAxisAngle(Y,t.r);
+  treePos.forEach((t,k)=>{const inside=(t.x>b.x0-.6&&t.x<b.x1+1.6&&t.z>b.y0-.6&&t.z<b.y1+1.6)||(own&&[[0,0],[-.6,0],[.6,0],[0,-.6],[0,.6]].some(([u,v])=>{const X=Math.floor(t.x+u),Z=Math.floor(t.z+v);return X>=0&&Z>=0&&X<COLS&&Z<ROWS&&own[idx(X,Z)]})),s=inside?0:t.s;Q.setFromAxisAngle(Y,t.r);
     S.set(s,s,s);P3.set(t.x,t.y+.39*s,t.z);M4.compose(P3,Q,S);treeTop.setMatrixAt(k,M4);P3.set(t.x,t.y+.08*s,t.z);M4.compose(P3,Q,S);treeTrunk.setMatrixAt(k,M4)});
-  treeTop.instanceMatrix.needsUpdate=treeTrunk.instanceMatrix.needsUpdate=true;
+  treeTop.instanceMatrix.needsUpdate=treeTrunk.instanceMatrix.needsUpdate=true;treeHid={i:-1,k:[]};shadowsChanged();// the ghost hides them again
   waterMesh.material.color.set(theme.water);
 }
 
@@ -2666,7 +2800,7 @@ function respawn(s){
 }
 function updateStreaks(dt){
   if(reduceMotion||!waterPts.length){streakM.count=0;return}
-  streakM.material.color.set(theme.surface);streakM.material.opacity=.6;const M4=new T3.Matrix4(),Q=new T3.Quaternion(),S=new T3.Vector3(1,1,1),P=new T3.Vector3(),Y=new T3.Vector3(0,1,0);
+  streakM.material.color.copy(pcol(theme.surface));streakM.material.opacity=.6;const M4=new T3.Matrix4(),Q=new T3.Quaternion(),S=new T3.Vector3(1,1,1),P=new T3.Vector3(),Y=new T3.Vector3(0,1,0);
   const K=(FLOW[city().id]&&FLOW[city().id].k)||1;let n=0;
   for(const s of SK){
     if(s.t>=s.life||eFn(s.x,s.z)>WATER_Y-.06){if(!respawn(s))continue}
@@ -2682,7 +2816,8 @@ function updateStreaks(dt){
 /* ---------- cables: smooth tubes through the squares, rebuilt when the network changes ---------- */
 const cableG=new T3.Group();world.add(cableG);
 let cSig='',cData=[],pulseCurves=[],lastEnerg=null;
-const pulseM=new T3.InstancedMesh(new T3.SphereGeometry(.055,8,6),new T3.MeshBasicMaterial({color:0xffffff}),4000);pulseM.count=0;pulseM.frustumCulled=false;world.add(pulseM);
+// a current pulse is a flat white disc of 8 triangles that faces the camera: unlit, it looks the same as a ball
+const PULSE_R=.055,pulseM=new T3.InstancedMesh(new T3.CircleGeometry(PULSE_R,8),new T3.MeshBasicMaterial({color:0xffffff}),4000);pulseM.count=0;pulseM.frustumCulled=false;world.add(pulseM);
 // at a crossover the upper cable jumps the lower one in a high arch (an upside-down U): it lifts from about
 // one square before the crossover, peaks over it and comes down one square after; the lower cable runs straight
 // through at its usual height, clear above the flat pad, so it stays in sight under the arch
@@ -2716,9 +2851,30 @@ function smooth(pts){
   return out;
 }
 function curveOf(pts){const v=[];for(const p of pts){const q=new T3.Vector3(p[0],p[1],p[2]);if(!v.length||v[v.length-1].distanceTo(q)>1e-3)v.push(q)}return v.length>1?new T3.CatmullRomCurve3(v,false,'catmullrom',.5):null}
-function cableSig(){let h=links.size;for(const k of links)h=(Math.imul(h,31)+k)|0;let x=0;for(let i=0;i<N;i++){if(cross[i])x=(Math.imul(x,7)+i)|0;if(bridge[i])x=(Math.imul(x,5)+i+1)|0}return h+':'+x+':'+st.colors}
+/* The cable network is drawn as a few merged meshes: for each colour the tubes and the joints, and for each
+   shared material the crossover pads, posts and caps and the bridge parts. Each part is put in its bucket with its
+   own place, then each bucket becomes one geometry. The merged meshes are built again only when the network
+   changes (see cSig), and emptyGroup frees the old ones. */
+const _cO=new T3.Object3D();
+function cablePart(B,geo,mat,x,y,z,shadow,recv=true,ry=0,sy=1,pm=null,temp=false){
+  _cO.position.set(x,y,z);_cO.rotation.set(0,ry,0);_cO.scale.set(1,sy,1);_cO.updateMatrix();const M=_cO.matrix.clone();if(pm)M.premultiply(pm);
+  const k=mat.id+':'+shadow+':'+recv;let b=B.get(k);if(!b)B.set(k,b={mat,shadow,recv,parts:[]});b.parts.push({geo,M,temp});
+}
+// one geometry from many parts, each moved by its own matrix (position and normal only: the cable materials use no texture)
+function mergeParts(parts){
+  let nv=0,ni=0;for(const {geo} of parts){const c=geo.attributes.position.count;nv+=c;ni+=geo.index?geo.index.count:c}
+  const P=new Float32Array(nv*3),Nr=new Float32Array(nv*3),I=nv>65535?new Uint32Array(ni):new Uint16Array(ni),nm=new T3.Matrix3(),t=new T3.Vector3();
+  let v=0,i=0;
+  for(const {geo,M} of parts){const p=geo.attributes.position,n=geo.attributes.normal;nm.getNormalMatrix(M);
+    for(let k=0;k<p.count;k++){t.fromBufferAttribute(p,k).applyMatrix4(M).toArray(P,(v+k)*3);t.fromBufferAttribute(n,k).applyMatrix3(nm).normalize().toArray(Nr,(v+k)*3)}
+    if(geo.index){const a=geo.index.array;for(let k=0;k<a.length;k++)I[i++]=a[k]+v}else for(let k=0;k<p.count;k++)I[i++]=v+k;
+    v+=p.count}
+  const out=new T3.BufferGeometry();out.setAttribute('position',new T3.BufferAttribute(P,3));out.setAttribute('normal',new T3.BufferAttribute(Nr,3));out.setIndex(new T3.BufferAttribute(I,1));
+  out.computeBoundingSphere();return out;
+}
 function buildCables(){
-  emptyGroup(cableG);cData=[];
+  emptyGroup(cableG);cData=[];shadowsChanged();
+  const B=new Map();
   const sway=(i,horiz)=>{const x=cx(i),y=cy(i);return 0.11*(horiz?Math.sin(x*1.7+y*0.9):Math.sin(y*1.7+x*0.9))};
   for(let col=0;col<st.colors;col++){
     const adj=new Map(),add=(a,b)=>{let s=adj.get(a);if(!s)adj.set(a,s=[]);s.push(b)};
@@ -2736,33 +2892,34 @@ function buildCables(){
       if(k>0&&k<ch.length-1&&!isNode(i)&&!cross[i]&&!cross[ch[k-1]]&&!cross[ch[k+1]]){const a=ch[k-1],b=ch[k+1];if(cy(a)===cy(b))z+=sway(i,true);else if(cx(a)===cx(b))x+=sway(i,false)}
       return [x,hgt(i,col),z,cross[i]?1:0]}));
     for(const r of runs){const cv=curveOf(lift(smooth(r),col));if(!cv)continue;
-      const m=mesh(new T3.TubeGeometry(cv,Math.min(400,r.length*10),.085,8,false),CABLE[col],0,0,0,cableG);m.receiveShadow=false}
+      cablePart(B,new T3.TubeGeometry(cv,Math.min(400,r.length*10),.085,8,false),CABLE[col],0,0,0,true,false,0,1,null,true)}
     for(const [i] of adj)if(!occ[i]&&wires[i].includes(col)&&!cross[i]&&nbrs(i).length!==2)
-      mesh(G('joint',()=>new T3.SphereGeometry(.13,12,8)),CABLE[col],cx(i)+.5,hgt(i,col),cy(i)+.5,cableG);
+      cablePart(B,G('joint',()=>new T3.SphereGeometry(.13,12,8)),CABLE[col],cx(i)+.5,hgt(i,col),cy(i)+.5,true);
     cData.push({col,chains,runs});
   }
   // bridges: planks laid across the cable
   for(let i=0;i<N;i++)if(bridge[i]){
     const x=cx(i),horiz=wires[i].some(c=>(x<COLS-1&&links.has(lk(i,i+1,c)))||(x>0&&links.has(lk(i,i-1,c))));
-    const g=new T3.Group();g.position.set(x+.5,cellH[i]-.1,cy(i)+.5);if(!horiz)g.rotation.y=Math.PI/2;cableG.add(g);
-    const ph=cellH[i]-.1-WATER_Y+.25;for(const [px,pz] of [[-.38,-.42],[.38,-.42],[-.38,.42],[.38,.42]])mesh(cyl(.035,.035,ph,6),SM('plank'),px,.07-ph/2,pz,g,false);
-    for(let k=0;k<4;k++)mesh(G('plank',()=>box(.18,.04,.86)),SM('plank'),-.3+k*.2,.05,0,g);
-    for(const z of [-.42,.42])mesh(G('rail',()=>box(1,.05,.05)),SM('plank'),0,.11,z,g);
+    _cO.position.set(x+.5,cellH[i]-.1,cy(i)+.5);_cO.rotation.set(0,horiz?0:Math.PI/2,0);_cO.scale.set(1,1,1);_cO.updateMatrix();const g=_cO.matrix.clone();
+    const ph=cellH[i]-.1-WATER_Y+.25;for(const [px,pz] of [[-.38,-.42],[.38,-.42],[-.38,.42],[.38,.42]])cablePart(B,cyl(.035,.035,ph,6),SM('plank'),px,.07-ph/2,pz,false,true,0,1,g,true);
+    for(let k=0;k<4;k++)cablePart(B,G('plank',()=>box(.18,.04,.86)),SM('plank'),-.3+k*.2,.05,0,true,true,0,1,g);
+    for(const z of [-.42,.42])cablePart(B,G('rail',()=>box(1,.05,.05)),SM('plank'),0,.11,z,true,true,0,1,g);
   }
   // crossovers: a flat pad with a light rim (it reads on the ground and stays under the lower
   // cable), and two insulator posts that hold the arch on either side of the lower cable
   for(let i=0;i<N;i++)if(cross[i]){
     const x=cx(i)+.5,z=cy(i)+.5,h=cellH[i];
-    mesh(G('xrim',()=>cyl(.34,.34,.016,24)),SM('muted'),x,h+.008,z,cableG,false);
-    mesh(G('xpad',()=>cyl(.29,.29,.02,24)),SM('line'),x,h+.01,z,cableG,false);
+    cablePart(B,G('xrim',()=>cyl(.34,.34,.016,24)),SM('muted'),x,h+.008,z,false);
+    cablePart(B,G('xpad',()=>cyl(.29,.29,.02,24)),SM('line'),x,h+.01,z,false);
     const up=Math.max(...wires[i]),L=j=>j>=0&&j<N&&links.has(lk(i,j,up));
     const horiz=cx(i)>0&&cx(i)<COLS-1&&L(i-1)&&L(i+1),vert=L(i-COLS)&&L(i+COLS);
     if(!horiz&&!vert)continue; // the upper cable turns here: the arch stands alone
     const d=.36,top=hgt(i,up)+archAt(d)-.07;
     for(const sg of [-1,1]){const px=horiz?x+sg*d:x,pz=horiz?z:z+sg*d;
-      mesh(G('xpost',()=>cyl(.03,.045,1,8)),SM('ink'),px,h+top/2-h/2,pz,cableG).scale.y=top-h;
-      mesh(G('xcap',()=>new T3.SphereGeometry(.05,10,8)),SM('wall'),px,top,pz,cableG,false)}
+      cablePart(B,G('xpost',()=>cyl(.03,.045,1,8)),SM('ink'),px,h+top/2-h/2,pz,true,true,0,top-h);
+      cablePart(B,G('xcap',()=>new T3.SphereGeometry(.05,10,8)),SM('wall'),px,top,pz,false)}
   }
+  for(const b of B.values()){const m=mesh(mergeParts(b.parts),b.mat,0,0,0,cableG,b.shadow);m.receiveShadow=b.recv;for(const p of b.parts)if(p.temp)p.geo.dispose()}
   lastEnerg=null;
 }
 // current: pulses run along each energized stretch, away from the plants
@@ -2778,12 +2935,18 @@ function buildPulses(){
 
 /* ---------- plants and customers ---------- */
 const pviews=new Map(),hviews=new Map();
-function dropViews(map,list){const keep=new Set(list);for(const [e,v] of map)if(!keep.has(e)){world.remove(v.g);disposeTree(v.g);map.delete(e)}}
+function dropViews(map,list){if(map.size===list.length&&list.every(e=>map.has(e)))return;
+  const keep=new Set(list);for(const [e,v] of map)if(!keep.has(e)){world.remove(v.g);disposeTree(v.g);freeMats(v);map.delete(e);shadowsChanged()}}
+// a view's own materials: a building's roof, windows and halo; a plant's smoke puffs and flame (also in MREG)
+function freeMats(v){
+  if(v.rm){v.rm.dispose();v.wm.dispose();v.hl.material.dispose()}
+  if(v.own){for(const m of v.own){m.dispose();const k=MREG.indexOf(m);if(k>=0)MREG.splice(k,1)}}
+}
 function plantView(p){
   const g=new T3.Group();g.position.set(p.x+.5,0,p.y+.5);world.add(g);
   const src=city().source,m=new T3.Group();g.add(m);
-  const upd=STATION[src](m,p.color),pg=new T3.Group();g.add(pg);
-  const v={g,upd,pg,pk:'',spin:1,m,src,bk:-1};
+  const r0=MREG.length,upd=STATION[src](m,p.color),pg=new T3.Group();g.add(pg);
+  const v={g,upd,pg,pk:'',spin:1,m,src,bk:-1,own:MREG.slice(r0).filter(x=>!Object.values(SHARED).includes(x))};shadowsChanged();
   if(src==='hydro'){
     // the wheel stands out over the bank with its bottom in the water; an axle beam ties it to the mill
     const cy0=Math.min(.31,WATER_Y-cellH[idx(p.x,p.y)]+.24);v.wheelY=cy0;
@@ -2859,19 +3022,88 @@ function scaffold(v,l,c){
 }
 function houseView(h){
   const g=new T3.Group();g.position.set(h.x+.5,0,h.y+.5);world.add(g);
-  const rm=new T3.MeshStandardMaterial({roughness:.85,flatShading:true}),wm=new T3.MeshStandardMaterial({roughness:.6});
+  const rm=new T3.MeshStandardMaterial({roughness:.85,flatShading:true}),wm=new T3.MeshStandardMaterial({roughness:.6});rm.userData.inst='roof';wm.userData.inst='win';
   const l=h.lvl||0,lift=!l?(CUST[h.color](g,rm,wm),0):h.color===0?RISE_HOME[l](g,rm,wm):riseDeck(g,rm,wm,h.color,l);
   const hl=new T3.Mesh(G('halo',()=>new T3.PlaneGeometry(1,1)),new T3.MeshBasicMaterial({map:haloTex,transparent:true,depthWrite:false,opacity:0}));
-  hl.rotation.x=-Math.PI/2;hl.position.y=.03;g.add(hl);
+  hl.material.userData.inst='halo';hl.rotation.x=-Math.PI/2;hl.position.y=.03;g.add(hl);
   const tb=mesh(G('tbar',()=>box(.64,.03,.07)),SM('line'),0,.04,.47,g,false),tf=mesh(G('tfill',()=>box(.64,.04,.075)),SM('net'+h.color),0,.045,.47,g,false);
   const dg=new T3.Group();dg.position.y=lift;g.add(dg);
   return {g,rm,wm,hl,tb,tf,dg,dk:-1,lv:l,sc:null};
 }
 
+/* ---------- batches: the parts of all buildings, drawn as instances ----------
+   A building is a tree of small meshes (walls, roofs, windows, pips, dots). One by one they cost about 35 draw
+   calls for a plant and 15 for a home. Each mesh stays in its tree, so the builders and the animations do not
+   change, but it goes to layer 1, which the camera does not draw. Before each render (after the world matrices),
+   the meshes with the same geometry, material and shadow flags fill one InstancedMesh: one draw call for each.
+   A roof, the windows and the halo have their own colours for each building: their batches take the colour of
+   each instance, the glow of the windows (iEm) and the opacity of the halo (iA). A batch draws on its own copy
+   of a shared material (in MREG for the theme), so the program does not change between a batch and a mesh. */
+const BATCHES=[],BKEY=new Map(),BMAT=new Map();
+const patchShader=(m,attr,vary,frag)=>{m.onBeforeCompile=s=>{
+  s.vertexShader=`attribute ${attr};\nvarying ${vary};\n`+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+vary.split(' ')[1]+'='+attr.split(' ')[1]+';');
+  s.fragmentShader=`varying ${vary};\n`+s.fragmentShader.replace(frag[0],frag[1])};return m};
+const BTPL={
+  roof:()=>new T3.MeshStandardMaterial({roughness:.85,flatShading:true}),
+  win:()=>patchShader(new T3.MeshStandardMaterial({roughness:.6}),'vec3 iEm','vec3 vEm',['vec3 totalEmissiveRadiance = emissive;','vec3 totalEmissiveRadiance = vEm;']),
+  halo:()=>patchShader(new T3.MeshBasicMaterial({map:haloTex,transparent:true,depthWrite:false}),'float iA','float vA',['vec4 diffuseColor = vec4( diffuse, opacity );','vec4 diffuseColor = vec4( diffuse, opacity * vA );'])
+};
+function batchFor(o){
+  const m=o.material,u=m.userData,kind=u.inst||(u.shared?'s':'');if(!kind)return null;
+  const key=o.geometry.id+':'+(kind==='s'?m.id:kind)+':'+(+o.castShadow)+(+o.receiveShadow)+':'+o.renderOrder;
+  let b=BKEY.get(key);if(b)return b;
+  let mat=BMAT.get(kind==='s'?m:kind);
+  if(!mat){if(kind==='s'){mat=m.clone();mat.userData={k:u.k};MREG.push(mat);BMAT.set(m,mat)}else BMAT.set(kind,mat=BTPL[kind]())}
+  // the halos draw before the other see-through things (beacons are at -5), as they lie flat on the ground
+  b={kind,src:o.geometry,geo:null,mat,cast:o.castShadow,recv:o.receiveShadow,ro:kind==='halo'?-1:o.renderOrder,im:null,cap:0,list:[]};
+  BKEY.set(key,b);BATCHES.push(b);return b;
+}
+function growBatch(b,n){
+  let cap=16;while(cap<n)cap*=2;
+  if(b.im){scene.remove(b.im);b.im.dispose();if(b.geo!==b.src)b.geo.dispose()}
+  // the windows and the halos add an attribute: they get their own copy of the geometry
+  const own=b.kind==='win'||b.kind==='halo',geo=own?b.src.clone():b.src;
+  if(b.kind==='win')geo.setAttribute('iEm',new T3.InstancedBufferAttribute(new Float32Array(cap*3),3));
+  if(b.kind==='halo')geo.setAttribute('iA',new T3.InstancedBufferAttribute(new Float32Array(cap),1));
+  const im=new T3.InstancedMesh(geo,b.mat,cap);im.frustumCulled=false;im.castShadow=b.cast;im.receiveShadow=b.recv;im.renderOrder=b.ro;im.matrixAutoUpdate=false;
+  if(b.kind!=='s')im.instanceColor=new T3.InstancedBufferAttribute(new Float32Array(cap*3),3);
+  scene.add(im);b.im=im;b.geo=geo;b.cap=cap;
+}
+// copy into a Float32 array; true when a value changed (then the attribute uploads again)
+function putF(A,o,a,n){let d=false;for(let j=0;j<n;j++){const x=Math.fround(a[j]);if(A[o+j]!==x){A[o+j]=x;d=true}}return d}
+const _bc=[0,0,0];
+function flushBatch(b){
+  const L=b.list,n=L.length;if(n>b.cap)growBatch(b,n);
+  const im=b.im;if(!im)return;
+  im.visible=n>0;let dm=n!==im.count,dc=dm,de=dm;im.count=n;
+  const A=im.instanceMatrix.array,C=im.instanceColor&&im.instanceColor.array,E=b.kind==='win'?b.geo.attributes.iEm.array:b.kind==='halo'?b.geo.attributes.iA.array:null;
+  for(let i=0;i<n;i++){const o=L[i];if(putF(A,i*16,o.matrixWorld.elements,16))dm=true;
+    if(C){const c=o.material.color;_bc[0]=c.r;_bc[1]=c.g;_bc[2]=c.b;if(putF(C,i*3,_bc,3))dc=true}
+    if(b.kind==='win'){const e=o.material.emissive;_bc[0]=e.r;_bc[1]=e.g;_bc[2]=e.b;if(putF(E,i*3,_bc,3))de=true}
+    else if(E){_bc[0]=o.material.opacity;if(putF(E,i,_bc,1))de=true}}
+  if(dm)im.instanceMatrix.needsUpdate=true;if(dc&&C)im.instanceColor.needsUpdate=true;
+  if(de&&E)(b.kind==='win'?b.geo.attributes.iEm:b.geo.attributes.iA).needsUpdate=true;
+}
+function walkBatch(o){
+  if(!o.visible)return;
+  if(o.isMesh){let b=o.userData.B;if(b===undefined){b=o.userData.B=batchFor(o);if(b)o.layers.set(1)}
+    // a halo with no light draws nothing
+    if(b&&!(b.kind==='halo'&&o.material.opacity<.004))b.list.push(o)}
+  const c=o.children;for(let i=0;i<c.length;i++)walkBatch(c[i]);
+}
+scene.onBeforeRender=()=>{
+  for(const b of BATCHES)b.list.length=0;
+  for(const v of pviews.values())walkBatch(v.g);
+  for(const v of hviews.values())walkBatch(v.g);
+  for(const b of BATCHES)flushBatch(b);
+};
+
 /* ---------- ground marks: plant spots, hover, flashes, ripples, the upgrade ring ---------- */
 const spotGeo=G('spot',()=>flatShape(.8)),frameGeo=G('frame',()=>flatShape(.86,.74));
 const spotMat=new T3.MeshBasicMaterial({transparent:true,depthWrite:false});
 const spots=new T3.InstancedMesh(spotGeo,spotMat,N);spots.count=0;spots.frustumCulled=false;world.add(spots);
+const landMat=new T3.MeshBasicMaterial({transparent:true,depthWrite:false});
+const landSpots=new T3.InstancedMesh(frameGeo,landMat,400);landSpots.count=0;landSpots.frustumCulled=false;world.add(landSpots);
 const hoverM=new T3.Mesh(frameGeo,new T3.MeshBasicMaterial({transparent:true,depthWrite:false}));hoverM.visible=false;world.add(hoverM);
 const flashPool=[];
 const ripplePool=new Map(),ringGeo=G('ring',()=>{const g=new T3.RingGeometry(.92,1,48);g.rotateX(-Math.PI/2);return g});
@@ -2908,7 +3140,7 @@ function syncBeacons(on){
     const y=cellH[idx(h.x,h.y)]+.04;
     for(const [R,a] of beaconRings(tier,anim,beaconT)){if(a<=.01)continue;
       let m=beaconPool[used];if(!m){m=new T3.Mesh(beaconGeo,new T3.MeshBasicMaterial({map:beaconTex,transparent:true,depthWrite:false}));m.renderOrder=-5;world.add(m);beaconPool[used]=m}
-      used++;m.visible=true;m.position.set(h.x+.5,y,h.y+.5);m.scale.set(R,1,R);m.material.color.set(theme.nets[h.color]);m.material.opacity=Math.min(1,a*1.6);
+      used++;m.visible=true;m.position.set(h.x+.5,y,h.y+.5);m.scale.set(R,1,R);m.material.color.copy(pcol(theme.nets[h.color]));m.material.opacity=Math.min(1,a*1.6);
     }
   }
   for(let k=used;k<beaconPool.length;k++)beaconPool[k].visible=false;
@@ -2918,31 +3150,47 @@ let holdF=-1;
 const ghostG=new T3.Group();ghostG.visible=false;world.add(ghostG);
 const ghostF=new T3.Mesh(G('gframe',()=>flatShape(.92,.72)),new T3.MeshBasicMaterial({transparent:true,depthWrite:false}));ghostF.visible=false;world.add(ghostF);
 let ghostKey='';
+// the trees on and around square i (outside the town) step aside while the plant ghost is there; -1 brings them back
+let treeHid={i:-1,k:[]};
+function hideTreesNear(i){
+  if(i===treeHid.i) return;const M4=new T3.Matrix4(),Z=new T3.Matrix4().makeScale(0,0,0);
+  for(const [k,a,b] of treeHid.k){treeTop.setMatrixAt(k,a);treeTrunk.setMatrixAt(k,b)}
+  treeHid={i,k:[]};
+  if(i>=0){const X=cx(i)+.5,Y=cy(i)+.5;treePos.forEach((t,k)=>{if(Math.abs(t.x-X)<1.4&&Math.abs(t.z-Y)<1.4){
+    const a=new T3.Matrix4(),b=new T3.Matrix4();treeTop.getMatrixAt(k,a);treeTrunk.getMatrixAt(k,b);treeHid.k.push([k,a,b]);treeTop.setMatrixAt(k,Z);treeTrunk.setMatrixAt(k,Z)}})}
+  treeTop.instanceMatrix.needsUpdate=treeTrunk.instanceMatrix.needsUpdate=true;
+}
 function syncGhost(pd){
   const i=pd?pd.i:-1;
   ghostG.visible=ghostF.visible=false;
-  if(i<0||st.paused) return;
+  if(i<0||st.paused){hideTreesNear(-1);return}
   const src=city().source,key=src+':'+pd.color+':'+theme.ink;
   if(key!==ghostKey){
     ghostKey=key;for(const ch of [...ghostG.children]){ghostG.remove(ch);ch.traverse(o=>{if(o.material&&o.material.userData.ghost)o.material.dispose()})}
-    const m=new T3.Group();STATION[src](m,pd.color);
+    const m=new T3.Group(),r0=MREG.length;STATION[src](m,pd.color);
+    // the builder's own materials (smoke puffs, a flame) get see-through copies below: free them
+    for(const x of MREG.splice(r0))if(x.userData.shared)MREG.push(x);else x.dispose();
     // its own see-through copies of the shared materials
     m.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.transparent=true;o.material.depthWrite=false;o.material.userData.ghost=true;o.material.userData.base=o.material.opacity;o.castShadow=false}});
     ghostG.add(m);
   }
-  const a=pd.ok?.62:.34;
+  const a=pd.ok?.82:.4;hideTreesNear(inBounds(cx(i),cy(i))?-1:i);
   ghostG.traverse(o=>{if(o.isMesh)o.material.opacity=a*(o.material.userData.base??1)});
   ghostG.position.set(cx(i)+.5,cellH[i],cy(i)+.5);ghostG.visible=true;
   ghostF.material.color.set(pd.ok?theme.nets[3]:theme.danger);ghostF.material.opacity=pd.ok?.95:1;
   ghostF.position.set(cx(i)+.5,cellH[i]+.035,cy(i)+.5);ghostF.visible=true;
 }
 
+const _pM=new T3.Matrix4(),_pP=new T3.Vector3(),_pD=new T3.Vector3();
 function sync3D(now){
   // terrain follows the city; the paper repaints as the town grows
-  let ws=0;for(let i=0;i<N;i++)if(water[i])ws=(ws+i*7+1)|0;
-  const tk=cityI+':'+ws;if(tk!==terrainKey){terrainKey=tk;buildTerrain()}
-  const c=st.cam,gk=[c.x0,c.y0,c.x1,c.y1].map(v=>v.toFixed(2)).join()+[st.bounds.x0,st.bounds.x1,st.bounds.y0,st.bounds.y1].join();
+  // the water squares change only with a new game (a new array), so the hash runs only then
+  if(water!==waterRef||cityI!==waterCity){waterRef=water;waterCity=cityI;
+    let ws=0;for(let i=0;i<N;i++)if(water[i])ws=(ws+i*7+1)|0;
+    const tk=cityI+':'+ws;if(tk!==terrainKey){terrainKey=tk;buildTerrain()}}
+  const c=st.cam,gk=st.bounds.x0+','+st.bounds.x1+','+st.bounds.y0+','+st.bounds.y1+':'+(st.land?st.land.length:0);
   if(gk!==groundKey||groundDirty){groundKey=gk;groundDirty=false;paintTerrain()}
+  TFOG.uCam.value.set(c.x0-.15,c.y0-.15,c.x1+1.15,c.y1+1.15);
   // the blackout spreads out from the home that went dark
   const overEl=st.over&&st.overAt?(now-st.overAt)/1000:-1,waveR=overEl<0?-1:overEl*14;
   const darkAt=(x,y)=>waveR<0?0:Math.max(0,Math.min(1,(waveR-Math.hypot(x-st.overX,y-st.overY))/3));
@@ -2957,14 +3205,17 @@ function sync3D(now){
   CABLE.forEach(m=>m.opacity=(waveR<0?1:Math.max(.35,1-overEl*.5))*cFade);
   if(ho>=0) fadeCables(cFade);
   let pc=0;
-  if(waveR<0&&energized.size&&cFade>.6){const ph=reduceMotion?0:pulsePh,M4=new T3.Matrix4();
-    for(const {cv,len} of pulseCurves)for(let d=ph;d<len&&pc<4000;d+=.5){const p=cv.getPointAt(d/len);M4.makeTranslation(p.x,p.y+.075,p.z);pulseM.setMatrixAt(pc++,M4)}}
+  if(waveR<0&&energized.size&&cFade>.6){const ph=reduceMotion?0:pulsePh,M4=_pM.makeRotationFromQuaternion(cam3.quaternion),p=_pP;
+    // the disc sits a little toward the camera, where the front of a ball would be
+    cam3.getWorldDirection(_pD).multiplyScalar(-.6*PULSE_R);
+    for(const {cv,len} of pulseCurves)for(let d=ph;d<len&&pc<4000;d+=.5){cv.getPointAt(d/len,p);M4.setPosition(p.x+_pD.x,p.y+.075+_pD.y,p.z+_pD.z);pulseM.setMatrixAt(pc++,M4)}}
   pulseM.count=pc;pulseM.instanceMatrix.needsUpdate=true;
   // plants
   dropViews(pviews,plants);
   for(const p of plants){let v=pviews.get(p);if(!v){v=plantView(p);pviews.set(p,v)}
-    if(v.src==='hydro'&&wheelKey(p)!==v.bk) orientWheel(v,p);
-    const pa=v.grown?1:Math.min(1,(st.t-p.born)/0.6);v.g.scale.setScalar((reduceMotion?1:Math.max(.01,easeOutBack(pa)))*vanish(p));
+    if(v.src==='hydro'&&wheelKey(p)!==v.bk){orientWheel(v,p);shadowsChanged()}
+    const pa=v.grown?1:Math.min(1,(st.t-p.born)/0.6),van=vanish(p);v.g.scale.setScalar((reduceMotion?1:Math.max(.01,easeOutBack(pa)))*van);
+    if((pa<1&&!reduceMotion)||van<1)shadowsChanged();
     // once the cables are gone, a kept plant shows the run's plant: its size, no load
     const kept=H&&ho>=.3&&H.keep.get(p);
     v.g.position.y=cellH[idx(p.x,p.y)];v.upd(now/1000,p.load>0&&waveR<0&&cFade>.6,dtDraw,v.spin);updatePips(v,kept?{cap:kept.cap,load:0,over:false,extra:0}:p)}
@@ -2972,16 +3223,17 @@ function sync3D(now){
   dropViews(hviews,houses);
   for(const h of houses){let v=hviews.get(h);
     // a building that rose a level gets its new model
-    if(v&&v.lv!==(h.lvl||0)){world.remove(v.g);disposeTree(v.g);v.rm.dispose();v.wm.dispose();hviews.delete(h);v=null}
+    if(v&&v.lv!==(h.lvl||0)){world.remove(v.g);disposeTree(v.g);freeMats(v);hviews.delete(h);v=null}
+    if(!v)shadowsChanged();
     if(!v){v=houseView(h);hviews.set(h,v)}
     let target=h.powered?1:(h.share>0?(0.3+0.45*h.share)*(1-0.5*h.b):0.2*(1-h.b));
     if(waveR>=0)target*=1-darkAt(h.x,h.y);
     h.vis=h.vis===undefined?target:h.vis+(target-h.vis)*Math.min(1,dtDraw*5);
     const dim=H&&H.keep.has(h)?smoothT(ho):0,L=h.vis*(1-dim)+0.2*dim,lit=Math.max(0,Math.min(1,(L-0.2)/0.8));
-    v.rm.color.set(theme.line).lerp(cB.set(theme.nets[h.color]),Math.min(1,L*1.15));
-    v.wm.color.set(theme.ink).lerp(cB.set('#fff1c2'),lit);v.wm.emissive.setRGB(1,.78,.38).multiplyScalar(lit*.8);
+    v.rm.color.copy(pcol(theme.line)).lerp(pcol(theme.nets[h.color]),Math.min(1,L*1.15));
+    v.wm.color.copy(pcol(theme.ink)).lerp(pcol('#fff1c2'),lit);v.wm.emissive.setRGB(1,.78,.38).multiplyScalar(lit*.8);
     let bloom=0;if(h.litAt&&!reduceMotion){const e=(now-h.litAt)/1600;if(e<1)bloom=1-e}
-    v.hl.material.color.set(bloom>0?'#ffd68c':theme.nets[h.color]);v.hl.material.opacity=Math.min(.9,.42*lit+.5*bloom);
+    v.hl.material.color.copy(pcol(bloom>0?'#ffd68c':theme.nets[h.color]));v.hl.material.opacity=Math.min(.9,.42*lit+.5*bloom);
     const hs=1.5+1.8*(bloom>0?(1-bloom)*bloom*4:0);v.hl.scale.set(hs,hs,1);
     const hk=H?H.kind:'',show=hk==='enter'?H.keep.has(h)&&ho>.6:hk!=='restore'&&!h.powered&&waveR<0;v.tb.visible=v.tf.visible=show;
     // the kept customers' timers grow in at the end of Play, and shrink away with the cables when a run is left
@@ -2997,26 +3249,37 @@ function sync3D(now){
     if(!h.upAt&&v.sc){v.g.remove(v.sc.g);v.sc=null}
     if(v.sc){const t=now/1000;v.sc.plus.position.y=v.sc.y+(reduceMotion?0:.06*Math.sin(t*4));v.sc.plus.rotation.y=reduceMotion?0:t*1.5}
     const rise=h.lvAt!==undefined&&!reduceMotion&&st.t-h.lvAt<.6?.7+.3*easeOutBack((st.t-h.lvAt)/.6):1;
-    v.g.position.y=cellH[idx(h.x,h.y)];const age=v.grown?1:Math.min(1,(st.t-h.born)/0.5);v.g.scale.setScalar((reduceMotion?1:Math.max(.01,easeOutBack(age)))*vanish(h)*rise);
+    v.g.position.y=cellH[idx(h.x,h.y)];const age=v.grown?1:Math.min(1,(st.t-h.born)/0.5),van=vanish(h);v.g.scale.setScalar((reduceMotion?1:Math.max(.01,easeOutBack(age)))*van*rise);
+    if((age<1&&!reduceMotion)||van<1||rise!==1)shadowsChanged();
   }
   // where a plant can stand
   let sc=0;
   const pd=pdrag&&pdrag.on?pdrag:null;
   if((st.mode==='plant'||pd)&&!st.paused){
-    spotMat.color.set(theme.nets[pd?pd.color:st.plantColor]);spotMat.opacity=.5+.07*Math.sin(now/300);const M4=new T3.Matrix4();
+    spotMat.color.copy(pcol(theme.nets[pd?pd.color:st.plantColor]));spotMat.opacity=.5+.07*Math.sin(now/300);const M4=new T3.Matrix4();
     for(let y=Math.ceil(c.y0);y<=c.y1;y++)for(let x=Math.ceil(c.x0);x<=c.x1;x++)if(plantSpot(x,y,pd?pd.color:st.plantColor)){M4.makeTranslation(x+.5,cellH[idx(x,y)]+.015,y+.5);spots.setMatrixAt(sc++,M4)}
   }
   spots.count=sc;spots.instanceMatrix.needsUpdate=true;
+  // land for sale where a plant can stand: a frame in the plant's colour
+  let lc=0,lv=null;
+  if((st.mode==='plant'||pd)&&!st.paused&&landOpen(pd?pd.color:st.plantColor)){const b=st.bounds,R=ECON.landRing,M4=new T3.Matrix4();
+    landMat.color.set(theme.nets[pd?pd.color:st.plantColor]);landMat.opacity=.8+.1*Math.sin(now/300);
+    for(let y=Math.max(0,b.y0-R);y<=Math.min(ROWS-1,b.y1+R);y++)for(let x=Math.max(0,b.x0-R);x<=Math.min(COLS-1,b.x1+R);x++)
+      if(!inRect(x,y)&&landSpot(x,y,pd?pd.color:st.plantColor)&&lc<400){M4.makeTranslation(x+.5,cellH[idx(x,y)]+.02,y+.5);landSpots.setMatrixAt(lc++,M4);
+        lv=lv?{x0:Math.min(lv.x0,x),y0:Math.min(lv.y0,y),x1:Math.max(lv.x1,x),y1:Math.max(lv.y1,y)}:{x0:x,y0:y,x1:x,y1:y}}
+    if(lv&&anySite(pd?pd.color:st.plantColor))lv=null}
+  landView=lv;
+  landSpots.count=lc;landSpots.instanceMatrix.needsUpdate=true;
   // hover
   hoverM.visible=false;
   syncGhost(pd);
-  if(hover>=0&&!st.paused&&!pd&&inBounds(cx(hover),cy(hover))){
+  if(hover>=0&&!st.paused&&!pd&&(inBounds(cx(hover),cy(hover))||st.mode==='plant'&&landSpot(cx(hover),cy(hover)))){
     const bad=st.mode==='plant'&&freeLand(cx(hover),cy(hover))&&plantRule(cx(hover),cy(hover));
-    hoverM.visible=true;hoverM.position.set(cx(hover)+.5,cellH[hover]+.025,cy(hover)+.5);hoverM.material.color.set(bad?theme.danger:theme.muted);hoverM.material.opacity=bad?1:.55;
+    hoverM.visible=true;hoverM.position.set(cx(hover)+.5,cellH[hover]+.025,cy(hover)+.5);hoverM.material.color.copy(pcol(bad?theme.danger:theme.muted));hoverM.material.opacity=bad?1:.55;
   }
   // flashes where cable or a plant can't go
   flashes.forEach((f,k)=>{let m=flashPool[k];if(!m){m=new T3.Mesh(frameGeo,new T3.MeshBasicMaterial({transparent:true,depthWrite:false}));world.add(m);flashPool[k]=m}
-    m.visible=true;m.position.set(cx(f.i)+.5,cellH[f.i]+.03,cy(f.i)+.5);m.material.color.set(theme.danger);m.material.opacity=Math.max(0,Math.min(1,f.t*2))});
+    m.visible=true;m.position.set(cx(f.i)+.5,cellH[f.i]+.03,cy(f.i)+.5);m.material.color.copy(pcol(theme.danger));m.material.opacity=Math.max(0,Math.min(1,f.t*2))});
   for(let k=flashes.length;k<flashPool.length;k++)flashPool[k].visible=false;
   updateStreaks(dtDraw);
   // ripples
@@ -3024,7 +3287,7 @@ function sync3D(now){
   for(const [r,m] of ripplePool)if(!live.has(r)){world.remove(m);m.material.dispose();ripplePool.delete(r)}
   for(const r of ripples){let m=ripplePool.get(r);if(!m){m=new T3.Mesh(ringGeo,new T3.MeshBasicMaterial({transparent:true,depthWrite:false}));world.add(m);ripplePool.set(r,m)}
     const p=r.t/r.dur,e=1-Math.pow(1-p,3),R=Math.max(.01,.3+r.r*e);
-    m.position.set(r.x,groundAt(r.x,r.y)+.05,r.y);m.scale.set(R,1,R);m.material.color.set(r.warn?theme.danger:theme.nets[r.c]);m.material.opacity=(1-p)*.6}
+    m.position.set(r.x,groundAt(r.x,r.y)+.05,r.y);m.scale.set(R,1,R);m.material.color.copy(pcol(r.warn?theme.danger:theme.nets[r.c]));m.material.opacity=(1-p)*.6}
   syncBeacons(!inMenu()&&!H&&waveR<0&&!st.over);
   // holding a plant: the ring fills, then the plant is upgraded
   holdM.visible=false;
@@ -3035,6 +3298,8 @@ function sync3D(now){
   const tx=view.fx||COLS/2,tz=view.fy||ROWS/2,ext=Math.max(c.x1-c.x0,c.y1-c.y0)/2+7;
   sun.target.position.set(tx,0,tz);{const th=Math.max(0,camTurn)*Math.PI/2,co=Math.cos(th),si=Math.sin(th);sun.position.set(tx-6*co+7*si,12,tz+6*si+7*co)}
   Object.assign(sun.shadow.camera,{left:-ext,right:ext,top:ext,bottom:-ext,near:.5,far:80});sun.shadow.camera.updateProjectionMatrix();
+  const sk=tx.toFixed(2)+','+tz.toFixed(2)+','+ext.toFixed(2);if(sk!==sunKey){sunKey=sk;shadowsChanged()}
+  if(shadowDirty||now-shadowAt>SHADOW_STEP*1000){shadowDirty=false;shadowAt=now;R3.shadowMap.needsUpdate=true}
 }
 // a small card above a point on the map. lines: arrays of [text, colour] parts; the first line is in mono.
 function bubble(sx,sy,lines){
@@ -3065,12 +3330,17 @@ function overlay2D(now){
       else bubble(sx,sy,[[[`Upgrade ${k+1} of ${ECON.upMax} · +2 pips · ${fmt$(stepCost(k))}`,ink]],[[`−$${2*UPKEEP.pip}/wk · `+(k+1>=ECON.upMax?'the last one':`next one ${fmt$(stepCost(k+1))}`)]]])}}
   // a plant dragged from the dock: its price, its upkeep, and what its pips light; or why a release there does nothing
   if(pdrag&&pdrag.on&&pdrag.i>=0&&!st.paused){const i=pdrag.i,[sx,sy0]=worldToScreen(cx(i)+.5,cy(i)+.5,1.1),sy=sy0-(pdrag.touch?34:6);
-    if(pdrag.why) bubble(sx,sy,[[[pdrag.why,bad]]]);
+    if(pdrag.why) bubble(sx,sy,pdrag.land&&/money/.test(pdrag.why)?[[[pdrag.why,bad]],[[`Land ${fmt$(pdrag.land.cost)} + plant ${fmt$(plantCost())}`]]]:[[[pdrag.why,bad]]]);
     else{const c=pdrag.color,T=TYPES[c],up=newPlantUpkeep(c),pips=basePips(c),w=Math.max(0,demOf(c)-capOf(c)),
       n=houses.filter(h=>h.color===c&&!h.powered).length,gain=Math.min(w,pips)*pipWeek(c);
-      bubble(sx,sy,[[[`−${fmt$(plantCost())} now · −$${up}/wk`,ink]],
+      const L0=pdrag.land?[[`Buy land ${fmt$(pdrag.land.cost)}`+(pdrag.land.sq.length>1?` (${pdrag.land.sq.length} squares)`:'')+` + plant ${fmt$(plantCost())}`,ink]]:null;
+      bubble(sx,sy,[...(L0?[L0]:[]),[[`−${fmt$(plantCost()+(pdrag.land?pdrag.land.cost:0))} now · −$${up}/wk`,L0?theme.muted:ink]],
         w>0&&n>0?[[`+${pips} pips · `],[`${n} ${n===1?T.one:T.name.toLowerCase()} wait${n===1?'s':''}: +${fmt$(gain)}/wk`,ok]]
           :[[`+${pips} pips · `],[`no ${T.one} waits: −$${up}/wk`,bad]]])}}
+  // the Plant tool on land for sale (tap mode): the price of the land and the plant
+  if(st.mode==='plant'&&!(pdrag&&pdrag.on)&&hover>=0&&!st.paused){const o=landSpot(cx(hover),cy(hover));
+    if(o){const [sx,sy]=worldToScreen(cx(hover)+.5,cy(hover)+.5,1.1),t=plantCost()+o.cost;
+      bubble(sx,sy,[[[`Buy land ${fmt$(o.cost)} + plant ${fmt$(plantCost())}`,st.money<t?bad:ink]],[[st.money<t?`Not enough money · ${fmt$(t)}`:'Tap to buy both',st.money<t?bad:theme.muted]]])}}
   // while a cable is drawn: what it cost now, what it adds to the bills, and what it lights
   if(drag&&drag.spent>0&&drag.last>=0){const [sx,sy]=worldToScreen(cx(drag.last)+.5,cy(drag.last)+.5,1.1),T=TYPES[drag.c];
     const wk=Math.max(0,upkeep().cable-drag.upkeep0),lit=houses.filter(h=>h.powered&&!drag.lit0.has(h)).length,gain=(incomeRate()-drag.inc0)*WEEK;
@@ -3100,8 +3370,20 @@ let last=performance.now(),themeAcc=0,dtDraw=0.016,saveAcc=0;
 // the current pulses move at the game speed and stop on pause; the menu town keeps real time
 let pulsePh=0;
 const pulseRate=()=>inMenu()?1:st.paused||st.over?0:SPEEDS[speedI].v;
+// When nothing needs 60 fps (paused, the menu at rest, the end of a run after the blackout), the view draws
+// at about 30 fps. Touch, a drag, a zoom, a camera move and the menu's motions keep the full rate.
+const IDLE_MS=1000/30-4;let drawnAt=0;
+function idleNow(now){
+  if(drag||(pdrag&&pdrag.on)||Math.abs(zoom.z-zoom.tz)>.002||handNow(now)) return false;
+  const c=st.cam,b=st.bounds;if(Math.abs(c.x0-b.x0)+Math.abs(c.x1-b.x1)+Math.abs(c.y0-b.y0)+Math.abs(c.y1-b.y1)>.02) return false;
+  if(inMenu()) return !menuAnims.length&&!emerge&&!sliding&&swipeOrigin===null&&!swipe;
+  if(st.over) return !!st.overAt&&now-st.overAt>3500;
+  return st.paused;
+}
 function frame(now){
   if(botMode) return;
+  if(now-drawnAt<IDLE_MS&&idleNow(now)){requestAnimationFrame(frame);return}
+  drawnAt=now;
   const dt=Math.max(0,Math.min(0.05,(now-last)/1000));last=now;dtDraw=dt;
   if(!st.paused&&!st.over) update(dt*SPEEDS[speedI].v);
   pulsePh=(pulsePh+dt*1.1*pulseRate())%.5;
@@ -3168,13 +3450,21 @@ function joinNet(p,h){
       if(net[j]){prev[j]=i;end=j;break}
       const e=entryCost(j,c);if(e<0||occ[j])continue;prev[j]=i;cost[j]=cost[i]+e;q.push(j)}}
   if(end<0||cost[prev[end]]>st.money)return;
-  let last=-1;for(let i=end;i>=0;i=prev[i]){if(!placeAt(i,c))break;if(last>=0)links.add(lk(last,i,c));last=i}
+  let last=-1;for(let i=end;i>=0;i=prev[i]){if(!placeAt(i,c))break;if(last>=0)links.add(lk(last,i,c));last=i}netVer++;
   allocate();
 }
 // a new plant near customer h, joined to its network when h has one: for a network whose plants are all at the max
+// With no site near h, it buys land for sale at the town edge when LANDBOT says so (the balance bots change LANDBOT).
+// The menu's player buys land only when the town has no free site for that colour at all.
+let LANDBOT={ok:(h,cost)=>st.money>=cost+5&&!siteFree(h.color),pick:h=>landNearest(h)};
+// a free plant site of colour c anywhere in the town (no cache: the bots change the town faster than the cache)
+function siteFree(c){const b=st.bounds;for(let y=b.y0;y<=b.y1;y++)for(let x=b.x0;x<=b.x1;x++)if(canBuildPlant(x,y)&&!locksHome(x,y,c))return true;
+  for(const i of st.land||[])if(canBuildPlant(cx(i),cy(i))&&!locksHome(cx(i),cy(i),c))return true;return false}
 function plantNear(h){
   if(st.money<plantCost()+5)return false;
-  const sq=landNear(h,6);if(!sq)return false;
+  let sq=landNear(h,6);
+  if(!sq&&landMode()){const o=LANDBOT.pick(h),lo=o&&landOffer(o.x,o.y,h.color);if(lo&&LANDBOT.ok(h,plantCost()+lo.cost))sq=o}
+  if(!sq)return false;
   const pc=st.plantColor;st.plantColor=h.color;const ok=buyPlant(idx(sq.x,sq.y));st.plantColor=pc;
   if(ok&&h.share>0)joinNet(occ[idx(sq.x,sq.y)],h);
   return ok;
@@ -3234,7 +3524,7 @@ function routeHome(h){
   }
   const end=target>=0?target:fallback;if(end<0||cost[end]>st.money) return;
   let last=-1;
-  for(let i=end;i>=0;i=prev[i]){if(!placeAt(i,c))break;if(last>=0)links.add(lk(last,i,c));last=i}
+  for(let i=end;i>=0;i=prev[i]){if(!placeAt(i,c))break;if(last>=0)links.add(lk(last,i,c));last=i}netVer++;
   allocate();
 }
 const autoRoute=()=>{for(const h of houses) if(!(h.share>0)) routeHome(h)};
@@ -3412,15 +3702,15 @@ let fadedMats=null;
 // cables, bridges and crossovers of the menu town fade before the run takes over
 function fadeCables(f){
   // a mesh with no opacity still casts a shadow, so the shadows go when the fade starts
-  if(!fadedMats){fadedMats=[];cableG.traverse(n=>{if(!n.isMesh)return;n.userData.cs=n.castShadow;n.castShadow=false;
+  if(!fadedMats){fadedMats=[];shadowsChanged();cableG.traverse(n=>{if(!n.isMesh)return;n.userData.cs=n.castShadow;n.castShadow=false;
     if(!CABLE.includes(n.material)){n.userData.mat=n.material;n.material=n.material.clone();n.material.transparent=true;fadedMats.push(n.material)}})}
-  fadedMats.forEach(m=>m.opacity=f);cableG.visible=f>.01;
+  fadedMats.forEach(m=>m.opacity=f);if(cableG.visible!==f>.01)shadowsChanged();cableG.visible=f>.01;
 }
 // the cables get their own materials and shadows back
 function unfadeCables(){
   cableG.traverse(n=>{if(!n.isMesh)return;if(n.userData.mat){n.material.dispose();n.material=n.userData.mat;delete n.userData.mat}
     if('cs' in n.userData){n.castShadow=n.userData.cs;delete n.userData.cs}});
-  fadedMats=null;cableG.visible=true;
+  fadedMats=null;cableG.visible=true;shadowsChanged();
 }
 function finishEntry(){
   const E=entry;entry=null;
