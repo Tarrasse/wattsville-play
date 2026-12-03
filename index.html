@@ -215,6 +215,11 @@ body.pdragging,body.pdragging *{cursor:grabbing!important}
 @keyframes starPop{40%{transform:scale(1.6)}}
 .starrow{font-size:30px;letter-spacing:.12em;color:var(--net-a);line-height:1}
 .next{color:var(--ink)!important;font-weight:500}
+/* the efficiency medal: a coloured dot and the word */
+.grade{font-size:12.5px}
+.medal{font-weight:600;color:var(--ink);white-space:nowrap}
+.medal::before{content:'';display:inline-block;width:.7em;height:.7em;border-radius:50%;margin-right:.3em;vertical-align:-.05em;background:var(--medal)}
+.medal.gold{--medal:#d4a21f}.medal.silver{--medal:#9aa5b1}.medal.bronze{--medal:#b8733d}
 .city .st{color:var(--net-a);letter-spacing:.06em;margin-right:6px}
 .city.locked{opacity:.5;cursor:not-allowed}
 .city.locked:hover{transform:none;border-color:var(--line)}
@@ -440,6 +445,7 @@ body.in-menu .notices{display:none}
           <li>Each lit home pays $30 a week; with every home lit, pay is ×1.25. Each week ends with bills for cable, plants and fuel. The chip next to your cash shows your profit a week: tap it for the details. It glows when a week ends: tap it to see the week's statement.</li>
           <li>The town has a size limit. When it has no more room, it grows up: a home becomes an apartment block, then a tower block, and other customers get more floors. Each level needs more pips and pays more. Scaffolding and a <b>+</b> show over a building for a few seconds before it rises: add capacity to its network, or it browns out.</li>
           <li>Stars count your profit: your best cash, less the start cash. Money back from erased cable or a sold plant does not count. Unlit homes slowly dim; if one goes fully dark, the game ends.</li>
+          <li>The efficiency medal (bronze, silver or gold) shows what your customers paid for each $1 of bills and building, and how many stayed lit. Spare pips and unused cable lower it. It does not change the stars.</li>
           <li>A short tip shows the first time you need a tool or a rule. Each tip shows once. To see them again, tap Show tips again.</li>
         </ul>
         <button class="secondary" id="tipsBtn">Show tips again</button>
@@ -455,6 +461,7 @@ body.in-menu .notices{display:none}
       <div class="big" id="overScore">$0</div>
       <p class="note" id="overHow">Profit = your best cash − the start cash − refunds not spent.</p>
       <div class="starrow" id="overStars" aria-label="Stars"></div>
+      <p class="grade" id="overGrade"></p>
       <p id="overMeta"></p>
       <p class="next" id="overNext"></p>
       <div class="row">
@@ -684,36 +691,36 @@ const CITIES=[
   {id:'godalming',name:'Godalming',year:1881,place:'Surrey, England',source:'hydro',
    fact:'A water wheel at Westbrook Mill on the River Wey lit the town’s streets from September 1881.',
    why:'The world’s first public electricity supply: anyone in the town could ask to be connected, not only one mill or one house.',
-   plant:[-3,1],cable:40,bridges:2,cross:1,spawnMul:1.25,maxColors:2,area:[11,24],stars:[1000,12500,13500],
+   plant:[-3,1],cable:40,bridges:2,cross:1,spawnMul:1.25,maxColors:2,area:[11,24],stars:[1000,12500,13500],par:2.31,
    water:river([[-30,3],[-14,2],[-6,4],[2,3],[10,5],[18,4],[30,5]],1.6)},
   {id:'newyork',name:'New York',year:1882,place:'Lower Manhattan',source:'coal',
    fact:'Edison’s Pearl Street Station burned coal to turn its dynamos, and switched on for about 85 customers on 4 September 1882.',
    why:'The first central power station: one plant, cables under the streets and a meter for each paying customer. Power companies still work this way.',
-   plant:[3,1],cable:45,bridges:3,cross:1,spawnMul:1,maxColors:3,area:[11,24],stars:[750,4500,7000],
+   plant:[3,1],cable:45,bridges:3,cross:1,spawnMul:1,maxColors:3,area:[11,24],stars:[750,4500,7000],par:1.49,
    // Manhattan narrows to its southern tip between the Hudson (west) and the East River (east)
    water:(x,y)=>{const s=Math.max(0,y-2)*0.6,L=-8+s,R=7-s;return (x<=L&&x>L-3)||(x>=R&&x<R+2)||y>=9}},
   {id:'askov',name:'Askov',year:1891,place:'Jutland, Denmark',source:'wind',
    fact:'Poul la Cour built test wind turbines at the Askov folk high school from 1891, and trained the first “wind electricians”.',
    why:'La Cour measured the wind like a scientist and showed that farms and villages could make their own power. Denmark still leads the world in wind power.',
-   plant:[1,-1],cable:40,bridges:2,cross:1,spawnMul:1.1,maxColors:3,area:[11,24],stars:[1250,4750,7750],
+   plant:[1,-1],cable:40,bridges:2,cross:1,spawnMul:1.1,maxColors:3,area:[11,24],stars:[1250,4750,7750],par:1.89,
    // open farmland with a small lake and a stream
    water:anyOf((x,y)=>Math.hypot((x+11)/1.4,y-6)<2.4,river([[-11,6],[-4,9],[4,10],[30,12]],1.0))},
   {id:'niagara',name:'Niagara Falls',year:1896,place:'New York, USA',source:'hydro',
    fact:'From 16 November 1896, the Adams Power Plant at Niagara Falls sent AC power to Buffalo, about 30 km away.',
    why:'Niagara proved that alternating current (AC) can carry power far from where it is made. It ended the “war of the currents”: the grids of the world use AC.',
-   plant:[-3,0],cable:45,bridges:4,cross:1,spawnMul:1.15,maxColors:4,area:[11,24],stars:[750,2000,4750],
+   plant:[-3,0],cable:45,bridges:4,cross:1,spawnMul:1.15,maxColors:4,area:[11,24],stars:[750,2000,4750],par:1.58,
    // the Niagara River runs north past the town
    water:river([[-4,-20],[-3,-8],[-1,-2],[1,4],[2,20]],3.2)},
   {id:'obninsk',name:'Obninsk',year:1954,place:'Kaluga region, USSR',source:'nuclear',
    fact:'On 27 June 1954 the Obninsk plant became the first nuclear power station to supply an electricity grid.',
    why:'Obninsk started the nuclear age of electricity: a little fuel makes a lot of power, with no smoke. France now gets most of its electricity this way.',
-   plant:[-6,-3],cable:50,bridges:3,cross:1,spawnMul:1,maxColors:4,area:[11,24],stars:[750,3500,4750],
+   plant:[-6,-3],cable:50,bridges:3,cross:1,spawnMul:1,maxColors:4,area:[11,24],stars:[750,3500,4750],par:1.76,
    // the Protva river runs along the north of the town
    water:river([[-30,-5],[-14,-4],[-6,-6],[2,-5],[10,-7],[30,-6]],2)},
   {id:'dubai',name:'Dubai',year:1961,place:'Deira and Bur Dubai',source:'gas',
    fact:'The Dubai Electricity Company began supplying Deira in 1961. Today, Dubai’s power stations burn natural gas.',
    why:'Dubai grew from a small trading town into a city of millions on power from oil and gas. Its gas plants also turn seawater into drinking water.',
-   plant:[-6,-1],cable:40,bridges:3,cross:1,spawnMul:1,maxColors:4,area:[11,24],stars:[750,10500,11500],
+   plant:[-6,-1],cable:40,bridges:3,cross:1,spawnMul:1,maxColors:4,area:[11,24],stars:[750,10500,11500],par:2.1,
    // the gas pipeline comes in from the west and runs through the town, south of the Creek
    pipe:[[-18,-3],[-7,-2],[-3,2],[4,4],[14,3],[22,-1]],
    // the Gulf coast to the north; the Creek divides Deira from Bur Dubai and ends in a lagoon
@@ -803,7 +810,7 @@ const cheapestUp=c=>{let best=null;for(const p of plants)if((c===undefined||p.co
 // no plant (or a plant at the max) has no upgrade price: Infinity, so a new plant is always the cheaper choice
 const upCost=p=>{if(p===undefined)p=cheapestUp();return p&&!atMax(p)?stepCost(upsOf(p)):Infinity};
 const plantCost=()=>Math.round(ECON.plant*SRC().cost*Math.pow(ECON.plantMul,st.built));
-function earn(x){st.money+=x;st.weekIn=(st.weekIn||0)+x}
+function earn(x){st.money+=x;st.weekIn=(st.weekIn||0)+x;st.gPaid=(st.gPaid||0)+x}
 // money back from an erase or a sale: the player can spend it, but it is not profit. st.refund holds the refunds
 // not yet spent again; spend() uses them up first. So a refund never raises the score, and a rebuild with refund
 // money (erase a cable, draw it again) does not lower it.
@@ -820,6 +827,31 @@ function spend(x,what){
 // money in text: '−$1,493', never '$-1,493'. A word joiner keeps the sign on the number's line.
 const fmt$=v=>(v<0?'\u2212\u2060':'')+'$'+Math.floor(Math.abs(v)+1e-9).toLocaleString();
 const starsFor=(c,score)=>c.stars.filter(s=>score>=s).length;
+/* Efficiency grade (a prototype, see README, Balance harness): how much the customers paid for each $1 of bills
+   and building, times the share of customers lit over the run. A new plant counts at its first price, so the
+   rising plant price does not lower the grade. Bought land (buy land) counts the same way, at its first price.
+   Refunds (an erase, a sale) are not pay: only earn() adds to gPaid. score: that number over the city's par (the lean bot's median).
+   No grade before week 3: week 1 has no bills. The grade does not change the stars. */
+const GRADES=[[1.10,'Gold'],[0.95,'Silver'],[0.80,'Bronze']];
+function effRun(){
+  if(!st||st.week<3||!(st.gT>0)) return null;
+  // a plant and a land purchase count at their first price, as the prices rise with each purchase
+  const first=ECON.plant*SRC().cost;
+  const cost=(st.gBill||0)+Math.max(0,st.gCable||0)+(st.gUp||0)+st.built*first+(st.landN||0)*ECON.landK*first;
+  const per=(st.gPaid||0)/Math.max(1,cost),lit=st.gLit/st.gT;
+  return {per,lit,score:per*lit/(city().par||2)};
+}
+const gradeOf=score=>(GRADES.find(g=>score>=g[0])||[0,''])[1];
+const GRADE_KEY='wattsville-grade-';
+const bestGrade=c=>{try{return +localStorage.getItem(GRADE_KEY+c.id)||0}catch(e){return 0}};
+// keeps the best grade score of a city; true when this run set it
+function saveGrade(C,e){if(!e||!gradeOf(e.score)||e.score<=bestGrade(C))return false;try{localStorage.setItem(GRADE_KEY+C.id,e.score.toFixed(3))}catch(x){}return true}
+// the grade as words: 'Silver efficiency: $2.10 paid for each $1 of bills and building, 92% lit. Gold at $2.40.'
+// The next medal is the pay for each $1 that it needs at the same lit share.
+const gradeHtml=e=>{const g=gradeOf(e.score),nx=GRADES.filter(x=>e.score<x[0]).pop();
+  return `${g?`<b class="medal ${g.toLowerCase()}">${g}</b> efficiency`:'No efficiency medal'}: ${fmt$c(e.per)} paid for each $1 of bills and building, ${Math.round(e.lit*100)}% lit.`+
+    (nx?` ${nx[1]} at ${fmt$c(nx[0]*(city().par||2)/Math.max(.01,e.lit))}.`:'')};
+const fmt$c=v=>'$'+v.toFixed(2);
 // every city is open from the start: play the timeline in any order
 const unlocked=i=>true;
 const starStr=n=>'★'.repeat(n)+'☆'.repeat(3-n);
@@ -1229,7 +1261,7 @@ function placeAt(i,c){
   netVer++;if(water[i]) bridge[i]=1;
   // the cable preview counts the crossover: no float
   if(auto){cross[i]=1;sfx.click();if(drag&&drag.c===c)drag.cross=(drag.cross||0)+1}
-  st.wkCable=(st.wkCable||0)+cost;
+  st.wkCable=(st.wkCable||0)+cost;st.gCable=(st.gCable||0)+cost;
   wires[i].push(c);return true;
 }
 function eraseCell(i){
@@ -1237,7 +1269,7 @@ function eraseCell(i){
   if(wires[i].length){
     if(!previewing)markBuild();
     netVer++;for(const k of links){const l=unlk(k);if(l.a===i||l.b===i){links.delete(k);linkBorn.delete(k)}}
-    refund(wires[i].length*ECON.cable);wires[i]=[];
+    refund(wires[i].length*ECON.cable);st.gCable=(st.gCable||0)-wires[i].length*ECON.cable;wires[i]=[];
     if(bridge[i]){bridge[i]=0;refund(ECON.bridge)}
     if(cross[i]){cross[i]=0;refund(ECON.cross)}
     sfx.erase();
@@ -1248,7 +1280,7 @@ function buyUpgrade(p){
   if(atMax(p)){sfx.thud();notice(`This plant has all ${ECON.upMax} upgrades. Build a new plant for more pips.`);return false}
   const c=upCost(p);if(!spend(c,'+2 pips cost')) return false;
   // the hold label and the card showed the price: no float
-  p.cap+=2;p.ups=upsOf(p)+1;st.ups++;p.paid=(p.paid||0)+c;st.wkUp=(st.wkUp||0)+c;st.wkUpN=(st.wkUpN||0)+1;
+  p.cap+=2;p.ups=upsOf(p)+1;st.ups++;p.paid=(p.paid||0)+c;st.wkUp=(st.wkUp||0)+c;st.gUp=(st.gUp||0)+c;st.wkUpN=(st.wkUpN||0)+1;
   sfx.bell(p.color,2);ripple(p.x+.5,p.y+.5,p.color,2.2,1.65);ensureSupply(p.color);allocate();return true;
 }
 // buy a new plant on an empty land square, in the color chosen on the tool
@@ -1617,6 +1649,7 @@ function leaveRun(){
   $('paused').hidden=true;resume();
   const kwh=Math.floor(st.score),C=city();
   if(kwh>bestFor(C)){try{localStorage.setItem(BEST_KEY+C.id,kwh)}catch(e){}}
+  saveGrade(C,effRun());
   steamRunEnded(C,kwh);
   clearRun();exitCity();
 }
@@ -1894,14 +1927,14 @@ function statementAction(W){
 function showStatement(W,kept){
   const el=$('stmt'),loss=W.cash<0,tot=Math.max(1,W.inc+W.bill+W.build),run=W.inc-W.bill;
   const C=city(),nx=C.stars.find(s=>s>st.score),rate=Math.max(run,netWeek());
-  const wks=nx&&rate>0?Math.max(1,Math.ceil((nx-st.score)/rate)):0,act=statementAction(W);
+  const wks=nx&&rate>0?Math.max(1,Math.ceil((nx-st.score)/rate)):0,act=statementAction(W),eff=effRun();
   el.className='stmt'+(loss?' loss':'');el.dataset.kept=kept?'1':'';
   el.innerHTML=`<div class="hd"><span>Week ${W.wk}: cash ${loss?'down':'up'}</span><b>${nbs$(W.cash)}</b></div>`+
     `<div class="split">${[['',W.inc],['b',W.bill],['c',W.build]].filter(x=>x[1]>0).map(([k,v])=>`<i class="${k}" style="flex:${v/tot}"></i>`).join('')}</div>`+
     `<div class="lg"><span>Paid ${fmt$(W.inc)}</span><span style="color:var(--neg)">Bills ${fmt$(W.bill)}</span><span style="color:color-mix(in srgb,var(--net-c) 75%,var(--ink))">Building ${fmt$(W.build)}</span>${W.ref>0?`<span style="color:var(--muted)">Refunds ${fmt$(W.ref)}, not profit</span>`:''}</div>`+
     `<p>Running profit: <b>${nbs$(run)}</b> a week before building.`+(W.wk===1?' Bills start in week 2.':'')+
       (nx?` Next star at <b>${fmt$(nx)}</b>${wks?`: about ${pl(wks,'week')}`:''}.`:'')+`</p>`+
-    (W.note?`<p>${W.note}</p>`:'')+
+    (W.note?`<p>${W.note}</p>`:'')+(eff?`<p class="grade">${gradeHtml(eff)}</p>`:'')+
     (act?`<p class="tip">${act}</p>`:'')+`<span class="kp">${kept?'Tap to close':'Tap to keep'}</span>`;
   el.hidden=false;clearTimeout(stmtTimer);if(!kept)stmtTimer=setTimeout(()=>{if(!el.dataset.kept)el.hidden=true},STMT_MS);
   if(kept&&!$('brk').hidden)toggleBreakdown(false);
@@ -1931,7 +1964,7 @@ const TYPE_ICONS=[
 // The town grows, and new colors arrive in weeks 2, 3 and 5. One statement card sums up each week.
 function weekEnd(){
   // pay the week's running costs first (week 1 is free while the company gets started)
-  const bill=st.week>1?upkeep():{total:0,cable:0,plants:0,fuel:0};st.money-=bill.total;st.lastBill=bill.total;st.fuel=0;
+  const bill=st.week>1?upkeep():{total:0,cable:0,plants:0,fuel:0};st.money-=bill.total;st.lastBill=bill.total;st.gBill=(st.gBill||0)+bill.total;st.fuel=0;
   const income=st.weekIn||0;st.weekIn=0;
   // the change in cash this week; building is what is left: income − bills + refunds − change
   const ref=Math.round(st.wkRefund||0),cash=Math.round(st.money-(st.wkCash0??st.money)),build=Math.max(0,Math.round(income-bill.total+ref-cash));
@@ -1978,6 +2011,8 @@ function gameOver(h){
   $('overScore').textContent=fmt$(kwh)+' profit';
   $('overHow').textContent='Profit = your best cash \u2212 the start cash'+(st.refund>=1?' \u2212 refunds not spent.':'.')+(st.bestWeek>-1e9?` Best week: ${signed$(st.bestWeek)}.`:'');
   $('overStars').textContent=starStr(runStars);
+  const eff=effRun(),newGrade=saveGrade(C,eff);
+  $('overGrade').innerHTML=eff?gradeHtml(eff)+(newGrade?' New best medal.':''):'No efficiency medal: the run ended before week 3.';
   $('overMeta').textContent=`${C.name} ${C.year} · Week ${st.week}, ${DAYS[Math.min(6,Math.floor(st.weekT/WEEK*7))]} · ${houses.length} homes · ${st.rescues} saved · ${isBest?'New best':'Best '+fmt$(best)}`;
   const nextStar=C.stars.find(s=>s>kwh);
   let next=nextStar?`Next star at ${fmt$(nextStar)} profit.`:'All three stars in this city.';
@@ -1995,6 +2030,8 @@ function update(dt){
   const litN=houses.reduce((a,h)=>a+(h.powered?1:0),0);
   st.allLit=houses.length>=3&&litN===houses.length;
   const rate=ECON.pay*(st.allLit?ECON.allLit:1);
+  // for the efficiency grade: the share of customers lit, over time
+  if(houses.length){st.gLit=(st.gLit||0)+dt*litN/houses.length;st.gT=(st.gT||0)+dt}
   for(const h of houses.slice()){
     if(h.grace>0){h.grace-=dt;if(!h.powered)continue}
     if(h.locked) continue;
@@ -3819,7 +3856,8 @@ function renderMenu(){
   const T=C.stars;let prog;
   if(b>0){
     const next=T.find(t=>b<t),prevT=next?(T.filter(t=>t<next).pop()||0):0,f=next?(b-prevT)/Math.max(1,next-prevT):1;
-    prog=`<div class="row"><span>Best ${fmt$(b)}</span><span>${next?fmt$(next-b)+' to next ★':'All three stars'}</span></div><div class="track"><div class="fill" style="width:${(clamp01(f)*100).toFixed(1)}%"></div></div>`;
+    const bg=gradeOf(bestGrade(C));
+    prog=`<div class="row"><span>Best ${fmt$(b)}${bg?` · <b class="medal ${bg.toLowerCase()}">${bg}</b>`:''}</span><span>${next?fmt$(next-b)+' to next ★':'All three stars'}</span></div><div class="track"><div class="fill" style="width:${(clamp01(f)*100).toFixed(1)}%"></div></div>`;
   }else prog=`<span class="new">New city · ★ at ${fmt$(T[0])} profit · ★★ at ${fmt$(T[1])}</span>`;
   $('menuProg').innerHTML=prog;
   $('menuStarRow').innerHTML=[0,1,2].map(k=>`<i class="${k<n?'on':''}">★</i>`).join('');$('menuStarRow').setAttribute('aria-label',`${n} of 3 stars`);
