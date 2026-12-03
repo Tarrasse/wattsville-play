@@ -2538,12 +2538,15 @@ const MREG=[],SHARED={};
 // building walls: paper white by day, a lifted slate at night so the buildings still read
 const colKey=k=>k.startsWith('net')?theme.nets[+k[3]]:k==='glass'?'#fff1c2':k==='wall'?(theme.glow?'#4f5d66':theme.surface):k==='tree'?(theme.glow?'#2c3b35':'#c4d0bd'):k==='pipFree'?(theme.glow?'#4a5c63':theme.line):theme[k];
 function IM(k,o={}){const m=new T3.MeshStandardMaterial(Object.assign({roughness:.85,metalness:0,flatShading:true},o));m.color.set(colKey(k));m.userData.k=k;MREG.push(m);return m}
-const SM=k=>SHARED[k]||(SHARED[k]=IM(k));
+// a shared material is the same for all buildings: their parts can be drawn as one batch (see BATCHES)
+const shareM=m=>(m.userData.shared=true,m);
+const SM=k=>SHARED[k]||(SHARED[k]=shareM(IM(k)));
 const CABLE=[0,1,2,3].map(c=>IM('net'+c,{roughness:.45,flatShading:false,transparent:true}));
 // Capacity pips: flat colours on a small plate, drawn after everything else and over it (no depth test),
 // so a water wheel, a coal pile or the home in front never hides them. Free pips get a lighter slate at night.
 function PM(k,opacity=1){const m=new T3.MeshBasicMaterial({transparent:true,opacity,depthTest:false,depthWrite:false,fog:false});m.color.set(colKey(k));m.userData.k=k;MREG.push(m);return m}
 const PIP={plate:PM('surface',.92),edge:PM('line'),ink:PM('ink'),free:PM('pipFree'),danger:PM('danger'),over:PM('danger',.45)};
+for(const m of Object.values(PIP))shareM(m);
 let groundDirty=true,groundKey='',waterRef=null,waterCity=-1;
 onTheme=()=>{
   for(const m of MREG)m.color.set(colKey(m.userData.k));
@@ -2597,7 +2600,7 @@ const STATION={
     return (t,run)=>{hub.rotation.z=run&&!reduceMotion?-t*2.2:.4}},
   nuclear(g,c){lot(g);const N='net'+c;
     const tower=G('nu-t',()=>{const pts=[];for(let i=0;i<=12;i++){const y=i/12*.82;pts.push(new T3.Vector2(.14+.55*Math.pow(y-.56,2),y))}return new T3.LatheGeometry(pts,24)});
-    mesh(tower,SHARED['surface2']||(SHARED['surface2']=IM('wall',{side:T3.DoubleSide})),-.18,.04,-.08,g);
+    mesh(tower,SHARED['surface2']||(SHARED['surface2']=shareM(IM('wall',{side:T3.DoubleSide}))),-.18,.04,-.08,g);
     mesh(G('nu-band',()=>new T3.TorusGeometry(.163,.012,6,24)),SM(N),-.18,.74,-.08,g,false).rotation.x=Math.PI/2;
     mesh(G('nu-r',()=>cyl(.17,.17,.24,22)),SM(N),.25,.16,.05,g);
     mesh(G('nu-d',()=>new T3.SphereGeometry(.17,22,10,0,Math.PI*2,0,Math.PI/2)),SM('wall'),.25,.28,.05,g);
@@ -2841,8 +2844,30 @@ function smooth(pts){
   return out;
 }
 function curveOf(pts){const v=[];for(const p of pts){const q=new T3.Vector3(p[0],p[1],p[2]);if(!v.length||v[v.length-1].distanceTo(q)>1e-3)v.push(q)}return v.length>1?new T3.CatmullRomCurve3(v,false,'catmullrom',.5):null}
+/* The cable network is drawn as a few merged meshes: for each colour the tubes and the joints, and for each
+   shared material the crossover pads, posts and caps and the bridge parts. Each part is put in its bucket with its
+   own place, then each bucket becomes one geometry. The merged meshes are built again only when the network
+   changes (see cSig), and emptyGroup frees the old ones. */
+const _cO=new T3.Object3D();
+function cablePart(B,geo,mat,x,y,z,shadow,recv=true,ry=0,sy=1,pm=null,temp=false){
+  _cO.position.set(x,y,z);_cO.rotation.set(0,ry,0);_cO.scale.set(1,sy,1);_cO.updateMatrix();const M=_cO.matrix.clone();if(pm)M.premultiply(pm);
+  const k=mat.id+':'+shadow+':'+recv;let b=B.get(k);if(!b)B.set(k,b={mat,shadow,recv,parts:[]});b.parts.push({geo,M,temp});
+}
+// one geometry from many parts, each moved by its own matrix (position and normal only: the cable materials use no texture)
+function mergeParts(parts){
+  let nv=0,ni=0;for(const {geo} of parts){const c=geo.attributes.position.count;nv+=c;ni+=geo.index?geo.index.count:c}
+  const P=new Float32Array(nv*3),Nr=new Float32Array(nv*3),I=nv>65535?new Uint32Array(ni):new Uint16Array(ni),nm=new T3.Matrix3(),t=new T3.Vector3();
+  let v=0,i=0;
+  for(const {geo,M} of parts){const p=geo.attributes.position,n=geo.attributes.normal;nm.getNormalMatrix(M);
+    for(let k=0;k<p.count;k++){t.fromBufferAttribute(p,k).applyMatrix4(M).toArray(P,(v+k)*3);t.fromBufferAttribute(n,k).applyMatrix3(nm).normalize().toArray(Nr,(v+k)*3)}
+    if(geo.index){const a=geo.index.array;for(let k=0;k<a.length;k++)I[i++]=a[k]+v}else for(let k=0;k<p.count;k++)I[i++]=v+k;
+    v+=p.count}
+  const out=new T3.BufferGeometry();out.setAttribute('position',new T3.BufferAttribute(P,3));out.setAttribute('normal',new T3.BufferAttribute(Nr,3));out.setIndex(new T3.BufferAttribute(I,1));
+  out.computeBoundingSphere();return out;
+}
 function buildCables(){
   emptyGroup(cableG);cData=[];shadowsChanged();
+  const B=new Map();
   const sway=(i,horiz)=>{const x=cx(i),y=cy(i);return 0.11*(horiz?Math.sin(x*1.7+y*0.9):Math.sin(y*1.7+x*0.9))};
   for(let col=0;col<st.colors;col++){
     const adj=new Map(),add=(a,b)=>{let s=adj.get(a);if(!s)adj.set(a,s=[]);s.push(b)};
@@ -2860,33 +2885,34 @@ function buildCables(){
       if(k>0&&k<ch.length-1&&!isNode(i)&&!cross[i]&&!cross[ch[k-1]]&&!cross[ch[k+1]]){const a=ch[k-1],b=ch[k+1];if(cy(a)===cy(b))z+=sway(i,true);else if(cx(a)===cx(b))x+=sway(i,false)}
       return [x,hgt(i,col),z,cross[i]?1:0]}));
     for(const r of runs){const cv=curveOf(lift(smooth(r),col));if(!cv)continue;
-      const m=mesh(new T3.TubeGeometry(cv,Math.min(400,r.length*10),.085,8,false),CABLE[col],0,0,0,cableG);m.receiveShadow=false}
+      cablePart(B,new T3.TubeGeometry(cv,Math.min(400,r.length*10),.085,8,false),CABLE[col],0,0,0,true,false,0,1,null,true)}
     for(const [i] of adj)if(!occ[i]&&wires[i].includes(col)&&!cross[i]&&nbrs(i).length!==2)
-      mesh(G('joint',()=>new T3.SphereGeometry(.13,12,8)),CABLE[col],cx(i)+.5,hgt(i,col),cy(i)+.5,cableG);
+      cablePart(B,G('joint',()=>new T3.SphereGeometry(.13,12,8)),CABLE[col],cx(i)+.5,hgt(i,col),cy(i)+.5,true);
     cData.push({col,chains,runs});
   }
   // bridges: planks laid across the cable
   for(let i=0;i<N;i++)if(bridge[i]){
     const x=cx(i),horiz=wires[i].some(c=>(x<COLS-1&&links.has(lk(i,i+1,c)))||(x>0&&links.has(lk(i,i-1,c))));
-    const g=new T3.Group();g.position.set(x+.5,cellH[i]-.1,cy(i)+.5);if(!horiz)g.rotation.y=Math.PI/2;cableG.add(g);
-    const ph=cellH[i]-.1-WATER_Y+.25;for(const [px,pz] of [[-.38,-.42],[.38,-.42],[-.38,.42],[.38,.42]])mesh(cyl(.035,.035,ph,6),SM('plank'),px,.07-ph/2,pz,g,false);
-    for(let k=0;k<4;k++)mesh(G('plank',()=>box(.18,.04,.86)),SM('plank'),-.3+k*.2,.05,0,g);
-    for(const z of [-.42,.42])mesh(G('rail',()=>box(1,.05,.05)),SM('plank'),0,.11,z,g);
+    _cO.position.set(x+.5,cellH[i]-.1,cy(i)+.5);_cO.rotation.set(0,horiz?0:Math.PI/2,0);_cO.scale.set(1,1,1);_cO.updateMatrix();const g=_cO.matrix.clone();
+    const ph=cellH[i]-.1-WATER_Y+.25;for(const [px,pz] of [[-.38,-.42],[.38,-.42],[-.38,.42],[.38,.42]])cablePart(B,cyl(.035,.035,ph,6),SM('plank'),px,.07-ph/2,pz,false,true,0,1,g,true);
+    for(let k=0;k<4;k++)cablePart(B,G('plank',()=>box(.18,.04,.86)),SM('plank'),-.3+k*.2,.05,0,true,true,0,1,g);
+    for(const z of [-.42,.42])cablePart(B,G('rail',()=>box(1,.05,.05)),SM('plank'),0,.11,z,true,true,0,1,g);
   }
   // crossovers: a flat pad with a light rim (it reads on the ground in both themes and stays under the lower
   // cable), and two insulator posts that hold the arch on either side of the lower cable
   for(let i=0;i<N;i++)if(cross[i]){
     const x=cx(i)+.5,z=cy(i)+.5,h=cellH[i];
-    mesh(G('xrim',()=>cyl(.34,.34,.016,24)),SM('muted'),x,h+.008,z,cableG,false);
-    mesh(G('xpad',()=>cyl(.29,.29,.02,24)),SM('line'),x,h+.01,z,cableG,false);
+    cablePart(B,G('xrim',()=>cyl(.34,.34,.016,24)),SM('muted'),x,h+.008,z,false);
+    cablePart(B,G('xpad',()=>cyl(.29,.29,.02,24)),SM('line'),x,h+.01,z,false);
     const up=Math.max(...wires[i]),L=j=>j>=0&&j<N&&links.has(lk(i,j,up));
     const horiz=cx(i)>0&&cx(i)<COLS-1&&L(i-1)&&L(i+1),vert=L(i-COLS)&&L(i+COLS);
     if(!horiz&&!vert)continue; // the upper cable turns here: the arch stands alone
     const d=.36,top=hgt(i,up)+archAt(d)-.07;
     for(const sg of [-1,1]){const px=horiz?x+sg*d:x,pz=horiz?z:z+sg*d;
-      mesh(G('xpost',()=>cyl(.03,.045,1,8)),SM('ink'),px,h+top/2-h/2,pz,cableG).scale.y=top-h;
-      mesh(G('xcap',()=>new T3.SphereGeometry(.05,10,8)),SM('wall'),px,top,pz,cableG,false)}
+      cablePart(B,G('xpost',()=>cyl(.03,.045,1,8)),SM('ink'),px,h+top/2-h/2,pz,true,true,0,top-h);
+      cablePart(B,G('xcap',()=>new T3.SphereGeometry(.05,10,8)),SM('wall'),px,top,pz,false)}
   }
+  for(const b of B.values()){const m=mesh(mergeParts(b.parts),b.mat,0,0,0,cableG,b.shadow);m.receiveShadow=b.recv;for(const p of b.parts)if(p.temp)p.geo.dispose()}
   lastEnerg=null;
 }
 // current: pulses run along each energized stretch, away from the plants
@@ -2989,14 +3015,81 @@ function scaffold(v,l,c){
 }
 function houseView(h){
   const g=new T3.Group();g.position.set(h.x+.5,0,h.y+.5);world.add(g);
-  const rm=new T3.MeshStandardMaterial({roughness:.85,flatShading:true}),wm=new T3.MeshStandardMaterial({roughness:.6});
+  const rm=new T3.MeshStandardMaterial({roughness:.85,flatShading:true}),wm=new T3.MeshStandardMaterial({roughness:.6});rm.userData.inst='roof';wm.userData.inst='win';
   const l=h.lvl||0,lift=!l?(CUST[h.color](g,rm,wm),0):h.color===0?RISE_HOME[l](g,rm,wm):riseDeck(g,rm,wm,h.color,l);
   const hl=new T3.Mesh(G('halo',()=>new T3.PlaneGeometry(1,1)),new T3.MeshBasicMaterial({map:haloTex,transparent:true,depthWrite:false,opacity:0}));
-  hl.rotation.x=-Math.PI/2;hl.position.y=.03;g.add(hl);
+  hl.material.userData.inst='halo';hl.rotation.x=-Math.PI/2;hl.position.y=.03;g.add(hl);
   const tb=mesh(G('tbar',()=>box(.64,.03,.07)),SM('line'),0,.04,.47,g,false),tf=mesh(G('tfill',()=>box(.64,.04,.075)),SM('net'+h.color),0,.045,.47,g,false);
   const dg=new T3.Group();dg.position.y=lift;g.add(dg);
   return {g,rm,wm,hl,tb,tf,dg,dk:-1,lv:l,sc:null};
 }
+
+/* ---------- batches: the parts of all buildings, drawn as instances ----------
+   A building is a tree of small meshes (walls, roofs, windows, pips, dots). One by one they cost about 35 draw
+   calls for a plant and 15 for a home. Each mesh stays in its tree, so the builders and the animations do not
+   change, but it goes to layer 1, which the camera does not draw. Before each render (after the world matrices),
+   the meshes with the same geometry, material and shadow flags fill one InstancedMesh: one draw call for each.
+   A roof, the windows and the halo have their own colours for each building: their batches take the colour of
+   each instance, the glow of the windows (iEm) and the opacity of the halo (iA). A batch draws on its own copy
+   of a shared material (in MREG for the theme), so the program does not change between a batch and a mesh. */
+const BATCHES=[],BKEY=new Map(),BMAT=new Map();
+const patchShader=(m,attr,vary,frag)=>{m.onBeforeCompile=s=>{
+  s.vertexShader=`attribute ${attr};\nvarying ${vary};\n`+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+vary.split(' ')[1]+'='+attr.split(' ')[1]+';');
+  s.fragmentShader=`varying ${vary};\n`+s.fragmentShader.replace(frag[0],frag[1])};return m};
+const BTPL={
+  roof:()=>new T3.MeshStandardMaterial({roughness:.85,flatShading:true}),
+  win:()=>patchShader(new T3.MeshStandardMaterial({roughness:.6}),'vec3 iEm','vec3 vEm',['vec3 totalEmissiveRadiance = emissive;','vec3 totalEmissiveRadiance = vEm;']),
+  halo:()=>patchShader(new T3.MeshBasicMaterial({map:haloTex,transparent:true,depthWrite:false}),'float iA','float vA',['vec4 diffuseColor = vec4( diffuse, opacity );','vec4 diffuseColor = vec4( diffuse, opacity * vA );'])
+};
+function batchFor(o){
+  const m=o.material,u=m.userData,kind=u.inst||(u.shared?'s':'');if(!kind)return null;
+  const key=o.geometry.id+':'+(kind==='s'?m.id:kind)+':'+(+o.castShadow)+(+o.receiveShadow)+':'+o.renderOrder;
+  let b=BKEY.get(key);if(b)return b;
+  let mat=BMAT.get(kind==='s'?m:kind);
+  if(!mat){if(kind==='s'){mat=m.clone();mat.userData={k:u.k};MREG.push(mat);BMAT.set(m,mat)}else BMAT.set(kind,mat=BTPL[kind]())}
+  // the halos draw before the other see-through things (beacons are at -5), as they lie flat on the ground
+  b={kind,src:o.geometry,geo:null,mat,cast:o.castShadow,recv:o.receiveShadow,ro:kind==='halo'?-1:o.renderOrder,im:null,cap:0,list:[]};
+  BKEY.set(key,b);BATCHES.push(b);return b;
+}
+function growBatch(b,n){
+  let cap=16;while(cap<n)cap*=2;
+  if(b.im){scene.remove(b.im);b.im.dispose();if(b.geo!==b.src)b.geo.dispose()}
+  // the windows and the halos add an attribute: they get their own copy of the geometry
+  const own=b.kind==='win'||b.kind==='halo',geo=own?b.src.clone():b.src;
+  if(b.kind==='win')geo.setAttribute('iEm',new T3.InstancedBufferAttribute(new Float32Array(cap*3),3));
+  if(b.kind==='halo')geo.setAttribute('iA',new T3.InstancedBufferAttribute(new Float32Array(cap),1));
+  const im=new T3.InstancedMesh(geo,b.mat,cap);im.frustumCulled=false;im.castShadow=b.cast;im.receiveShadow=b.recv;im.renderOrder=b.ro;im.matrixAutoUpdate=false;
+  if(b.kind!=='s')im.instanceColor=new T3.InstancedBufferAttribute(new Float32Array(cap*3),3);
+  scene.add(im);b.im=im;b.geo=geo;b.cap=cap;
+}
+// copy into a Float32 array; true when a value changed (then the attribute uploads again)
+function putF(A,o,a,n){let d=false;for(let j=0;j<n;j++){const x=Math.fround(a[j]);if(A[o+j]!==x){A[o+j]=x;d=true}}return d}
+const _bc=[0,0,0];
+function flushBatch(b){
+  const L=b.list,n=L.length;if(n>b.cap)growBatch(b,n);
+  const im=b.im;if(!im)return;
+  im.visible=n>0;let dm=n!==im.count,dc=dm,de=dm;im.count=n;
+  const A=im.instanceMatrix.array,C=im.instanceColor&&im.instanceColor.array,E=b.kind==='win'?b.geo.attributes.iEm.array:b.kind==='halo'?b.geo.attributes.iA.array:null;
+  for(let i=0;i<n;i++){const o=L[i];if(putF(A,i*16,o.matrixWorld.elements,16))dm=true;
+    if(C){const c=o.material.color;_bc[0]=c.r;_bc[1]=c.g;_bc[2]=c.b;if(putF(C,i*3,_bc,3))dc=true}
+    if(b.kind==='win'){const e=o.material.emissive;_bc[0]=e.r;_bc[1]=e.g;_bc[2]=e.b;if(putF(E,i*3,_bc,3))de=true}
+    else if(E){_bc[0]=o.material.opacity;if(putF(E,i,_bc,1))de=true}}
+  if(dm)im.instanceMatrix.needsUpdate=true;if(dc&&C)im.instanceColor.needsUpdate=true;
+  if(de&&E)(b.kind==='win'?b.geo.attributes.iEm:b.geo.attributes.iA).needsUpdate=true;
+}
+function walkBatch(o){
+  if(!o.visible)return;
+  if(o.isMesh){let b=o.userData.B;if(b===undefined){b=o.userData.B=batchFor(o);if(b)o.layers.set(1)}
+    // a halo with no light draws nothing
+    if(b&&!(b.kind==='halo'&&o.material.opacity<.004))b.list.push(o)}
+  const c=o.children;for(let i=0;i<c.length;i++)walkBatch(c[i]);
+}
+scene.onBeforeRender=()=>{
+  for(const b of BATCHES)b.list.length=0;
+  for(const v of pviews.values())walkBatch(v.g);
+  for(const v of hviews.values())walkBatch(v.g);
+  for(const b of BATCHES)flushBatch(b);
+};
 
 /* ---------- ground marks: plant spots, hover, flashes, ripples, the upgrade ring ---------- */
 const spotGeo=G('spot',()=>flatShape(.8)),frameGeo=G('frame',()=>flatShape(.86,.74));
@@ -3067,7 +3160,9 @@ function syncGhost(pd){
   const src=city().source,key=src+':'+pd.color+':'+theme.ink;
   if(key!==ghostKey){
     ghostKey=key;for(const ch of [...ghostG.children]){ghostG.remove(ch);ch.traverse(o=>{if(o.material&&o.material.userData.ghost)o.material.dispose()})}
-    const m=new T3.Group();STATION[src](m,pd.color);
+    const m=new T3.Group(),r0=MREG.length;STATION[src](m,pd.color);
+    // the builder's own materials (smoke puffs, a flame) get see-through copies below: free them
+    for(const x of MREG.splice(r0))if(x.userData.shared)MREG.push(x);else x.dispose();
     // its own see-through copies of the shared materials
     m.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.transparent=true;o.material.depthWrite=false;o.material.userData.ghost=true;o.material.userData.base=o.material.opacity;o.castShadow=false}});
     ghostG.add(m);
