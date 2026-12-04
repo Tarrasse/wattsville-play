@@ -445,12 +445,12 @@ body.in-menu .notices{display:none}
         <ul>
           <li>Each city makes its power one way: water, coal, wind, nuclear or gas. Each kind of plant has a rule for where it can stand. Drag the Plant tile onto the map: a green square shows where a plant can stand.</li>
           <li>Drag from a plant, home or cable to lay cable ($1 a square, $8 more over water). Erase cable to get the money back.</li>
-          <li>Each plant powers as many homes as its pips. Too many homes on one network share the power: they all dim and pay less. Tap a plant to see its week, upgrade it (+2 pips) or sell it. A plant takes 3 upgrades at most; after that, build a new plant. When the full town has no free square for a plant, drag the Plant tile to the town edge to buy land; each purchase costs more.</li>
+          <li>Each plant powers as many homes as its pips. When a network has too few pips, its newest buildings dim and pay less; the older homes stay lit. Tap a plant to see its week, upgrade it (+2 pips) or sell it. A plant takes 3 upgrades at most; after that, build a new plant. When the full town has no free square for a plant, drag the Plant tile to the town edge to buy land; each purchase costs more.</li>
           <li>Each color is a voltage for one kind of customer: amber for homes, blue for factories, magenta for tram depots, green for charging stations. Factories and depots use 2 pips but pay more.</li>
           <li>Each lit home pays $30 a week; with every home lit, pay is ×1.25. Each week ends with bills for cable, plants and fuel. The chip next to your cash shows your profit a week: tap it for the details. It glows when a week ends: tap it to see the week's statement.</li>
           <li>The town has a size limit. When it has no more room, it grows up: a home becomes an apartment block, then a tower block, and other customers get more floors. Each level needs more pips and pays more. Scaffolding and a <b>+</b> show over a building for a few seconds before it rises: add capacity to its network, or it browns out.</li>
           <li>Stars count your profit: your best cash, less the start cash. Money back from erased cable or a sold plant does not count. Unlit homes slowly dim; if one goes fully dark, the game ends.</li>
-          <li>The efficiency medal (bronze, silver or gold) shows what your customers paid for each $1 of bills and building, and how many stayed lit. Spare pips and unused cable lower it. It does not change the stars.</li>
+          <li>The efficiency medal (bronze, silver or gold) shows what your customers paid for each $1 of bills and building, and how many stayed lit. Spare pips and unused cable lower it. Only a run with ★★★ earns a medal. It does not change the stars.</li>
           <li>A short tip shows the first time you need a tool or a rule. Each tip shows once. To see them again, tap Show tips again.</li>
         </ul>
         <div class="gfxrow" role="radiogroup" aria-labelledby="gfxLbl"><span id="gfxLbl">Graphics</span><button class="pill" role="radio" data-gfx="auto">Auto</button><button class="pill" role="radio" data-gfx="full">Full</button><button class="pill" role="radio" data-gfx="low">Low power</button></div>
@@ -839,7 +839,8 @@ const starsFor=(c,score)=>c.stars.filter(s=>score>=s).length;
    and building, times the share of customers lit over the run. A new plant counts at its flat price. Bought land
    (buy land) counts at its first price, so the rising land price does not lower the grade.
    Refunds (an erase, a sale) are not pay: only earn() adds to gPaid. score: that number over the city's par (the lean bot's median).
-   No grade before week 3: week 1 has no bills. The grade does not change the stars. */
+   No grade before week 3: week 1 has no bills. The grade does not change the stars. Only a run with ★★★ earns the
+   medal (user, 4 Dec): the score shows in every run, but a run under ★★★ records no medal (saveGrade, gradeHtml). */
 const GRADES=[[1.10,'Gold'],[0.95,'Silver'],[0.80,'Bronze']];
 function effRun(){
   if(!st||st.week<3||!(st.gT>0)) return null;
@@ -852,12 +853,17 @@ function effRun(){
 const gradeOf=score=>(GRADES.find(g=>score>=g[0])||[0,''])[1];
 const GRADE_KEY='wattsville-grade-';
 const bestGrade=c=>{try{return +localStorage.getItem(GRADE_KEY+c.id)||0}catch(e){return 0}};
-// keeps the best grade score of a city; true when this run set it
-function saveGrade(C,e){if(!e||!gradeOf(e.score)||e.score<=bestGrade(C))return false;try{localStorage.setItem(GRADE_KEY+C.id,e.score.toFixed(3))}catch(x){}return true}
+// a run earns a medal only with all three stars
+const medalRun=(C,score)=>starsFor(C,score)>=3;
+// keeps the best grade score of a city from a run with ★★★; true when this run set it
+function saveGrade(C,e,score){if(!e||!medalRun(C,score)||!gradeOf(e.score)||e.score<=bestGrade(C))return false;try{localStorage.setItem(GRADE_KEY+C.id,e.score.toFixed(3))}catch(x){}return true}
 // the grade as words: 'Silver efficiency: $2.10 paid for each $1 of bills and building, 92% lit. Gold at $2.40.'
-// The next medal is the pay for each $1 that it needs at the same lit share.
-const gradeHtml=e=>{const g=gradeOf(e.score),nx=GRADES.filter(x=>e.score<x[0]).pop();
-  return `${g?`<b class="medal ${g.toLowerCase()}">${g}</b> efficiency`:'No efficiency medal'}: ${fmt$c(e.per)} paid for each $1 of bills and building, ${Math.round(e.lit*100)}% lit.`+
+// The next medal is the pay for each $1 that it needs at the same lit share. Under ★★★ (score: the run's profit):
+// 'Get ★★★ to earn a medal. $2.10 paid for each $1 of bills and building, 92% lit.'
+const gradeHtml=(e,score)=>{const facts=`${fmt$c(e.per)} paid for each $1 of bills and building, ${Math.round(e.lit*100)}% lit.`;
+  if(!medalRun(city(),score)) return `Get ★★★ to earn a medal. ${facts}`;
+  const g=gradeOf(e.score),nx=GRADES.filter(x=>e.score<x[0]).pop();
+  return `${g?`<b class="medal ${g.toLowerCase()}">${g}</b> efficiency`:'No efficiency medal'}: ${facts}`+
     (nx?` ${nx[1]} at ${fmt$c(nx[0]*(city().par||2)/Math.max(.01,e.lit))}.`:'')};
 const fmt$c=v=>'$'+v.toFixed(2);
 // every city is open from the start: play the timeline in any order
@@ -1676,7 +1682,7 @@ function leaveRun(){
   $('paused').hidden=true;resume();
   const kwh=Math.floor(st.score),C=city();
   if(kwh>bestFor(C)){try{localStorage.setItem(BEST_KEY+C.id,kwh)}catch(e){}}
-  saveGrade(C,effRun());
+  saveGrade(C,effRun(),kwh);
   steamRunEnded(C,kwh);
   clearRun();exitCity();
 }
@@ -1962,7 +1968,7 @@ function showStatement(W,kept){
     (W.bills&&W.bills.run>0?`<p class="rc">Plant running cost: ${pl(W.bills.run/UPKEEP.plant,'plant')} × $${UPKEEP.plant} = <b>${nb$(W.bills.run)}</b> of the bills.</p>`:'')+
     `<p>Running profit: <b>${nbs$(run)}</b> a week before building.`+(W.wk===1?' Bills start in week 2.':'')+
       (nx?` Next star at <b>${fmt$(nx)}</b>${wks?`: about ${pl(wks,'week')}`:''}.`:'')+`</p>`+
-    (W.note?`<p>${W.note}</p>`:'')+(eff?`<p class="grade">${gradeHtml(eff)}</p>`:'')+
+    (W.note?`<p>${W.note}</p>`:'')+(eff?`<p class="grade">${gradeHtml(eff,st.score)}</p>`:'')+
     (act?`<p class="tip">${act}</p>`:'')+`<span class="kp">${kept?'Tap to close':'Tap to keep'}</span>`;
   el.hidden=false;clearTimeout(stmtTimer);if(!kept)stmtTimer=setTimeout(()=>{if(!el.dataset.kept)el.hidden=true},STMT_MS);
   if(kept&&!$('brk').hidden)toggleBreakdown(false);
@@ -2039,8 +2045,8 @@ function gameOver(h){
   $('overScore').textContent=fmt$(kwh)+' profit';
   $('overHow').textContent='Profit = your best cash \u2212 the start cash'+(st.refund>=1?' \u2212 refunds not spent.':'.')+(st.bestWeek>-1e9?` Best week: ${signed$(st.bestWeek)}.`:'');
   $('overStars').textContent=starStr(runStars);
-  const eff=effRun(),newGrade=saveGrade(C,eff);
-  $('overGrade').innerHTML=eff?gradeHtml(eff)+(newGrade?' New best medal.':''):'No efficiency medal: the run ended before week 3.';
+  const eff=effRun(),newGrade=saveGrade(C,eff,kwh);
+  $('overGrade').innerHTML=eff?gradeHtml(eff,kwh)+(newGrade?' New best medal.':''):'No efficiency medal: the run ended before week 3.';
   $('overMeta').textContent=`${C.name} ${C.year} · Week ${st.week}, ${DAYS[Math.min(6,Math.floor(st.weekT/WEEK*7))]} · ${houses.length} homes · ${st.rescues} saved · ${isBest?'New best':'Best '+fmt$(best)}`;
   const nextStar=C.stars.find(s=>s>kwh);
   let next=nextStar?`Next star at ${fmt$(nextStar)} profit.`:'All three stars in this city.';
