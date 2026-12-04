@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head>
-<!-- wattsville-preview: fix/three-upgrades@2cb9f11 -->
+<!-- wattsville-preview: fix/three-upgrades@a06ab31 -->
 <meta name="robots" content="noindex"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Wattsville 3D</title><meta name="theme-color" content="#dde3dd" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#bcc1bc" media="(prefers-color-scheme: dark)"><meta name="claude:viewport-fit-sides" content="cover"><link rel="stylesheet" href="fonts/fonts.css"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#dde3dd;color:#141413}@media (prefers-color-scheme:dark){body{background:#bcc1bc}}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <style>
 /* Layout: one-screen game. Thin status bar on top, the survey-map canvas fills the middle, tool tray at the bottom. */
@@ -367,6 +367,11 @@ button.pill:active{transform:scale(.95)}
 #help{z-index:3;touch-action:pan-y}
 .helpcard{max-width:460px}
 .helpcard ul{font-size:13px;color:var(--muted)}
+.gfxrow{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:4px 0 6px;font-size:13px}
+.gfxrow span{font-weight:600;margin-right:4px}
+.gfxrow .pill{min-height:32px;padding:0 12px;font-size:13px}
+.gfxrow .pill[aria-checked=true]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.gfxnote{font-size:12px;color:var(--muted);margin:0 0 12px}
 /* notices: news and feedback at the top; they go away by themselves (see notice()) */
 .notices{--top:96px;position:absolute;left:50%;top:calc(var(--top) + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:6;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;width:max-content;max-width:min(560px,calc(100vw - 32px))}
 .notice{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-left:3px solid var(--muted);padding:8px 14px;border-radius:8px;font-size:13px;font-weight:500;text-align:center;line-height:1.35;box-shadow:0 6px 20px rgba(0,0,0,.12);animation:toastIn .35s cubic-bezier(.2,.9,.3,1.25)}
@@ -450,6 +455,8 @@ body.in-menu .notices{display:none}
           <li>The efficiency medal (bronze, silver or gold) shows what your customers paid for each $1 of bills and building, and how many stayed lit. Spare pips and unused cable lower it. It does not change the stars.</li>
           <li>A short tip shows the first time you need a tool or a rule. Each tip shows once. To see them again, tap Show tips again.</li>
         </ul>
+        <div class="gfxrow" role="radiogroup" aria-labelledby="gfxLbl"><span id="gfxLbl">Graphics</span><button class="pill" role="radio" data-gfx="auto">Auto</button><button class="pill" role="radio" data-gfx="full">Full</button><button class="pill" role="radio" data-gfx="low">Low power</button></div>
+        <p class="gfxnote" id="gfxNote"></p>
         <button class="secondary" id="tipsBtn">Show tips again</button>
         <button class="primary" id="helpBack">Back to the cities</button>
       </div>
@@ -2571,7 +2578,54 @@ const scene=new T3.Scene(),FOV=30,cam3=new T3.PerspectiveCamera(FOV,1,.1,500);sc
 const hemi=new T3.HemisphereLight(0xffffff,0x8a958f,.62);scene.add(hemi);
 const sun=new T3.DirectionalLight(0xffffff,.5);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0008;scene.add(sun);scene.add(sun.target);
 const world=new T3.Group();scene.add(world);
-onResize=()=>{R3.setPixelRatio(DPR);R3.setSize(W,H,false);shadowsChanged()};onResize();
+/* ---------- graphics: Auto, Full or Low power ----------
+   A weak phone GPU cannot fill 1–1.5 million pixels with MSAA and soft shadows 60 times a second.
+   - Auto (the default): a GPU from the weak list starts at pixel ratio 1.5. In play, when the median frame time
+     is over GFX_SLOW ms for GFX_WIN ms, the game changes to low power. It does not step back up in the same run,
+     and it remembers the choice for this device (GFX_AUTO_KEY). A one-time notice says so.
+   - Low power: pixel ratio 1, no shadow pass and no shadow samples in the materials, a 30 fps cap, fewer streaks
+     and current pulses. The glows (lit windows, beacons, rings) do not change.
+   - Full: pixel ratio 2 and shadows, and Auto never changes it.
+   A change keeps the WebGL context: setPixelRatio resizes the drawing buffer, the shadow map is freed, and each
+   material is disposed so that its next draw compiles a program without the shadow code. MSAA stays as it is:
+   a change of antialias would need a new context. */
+const GFX_KEY='wattsville-gfx',GFX_AUTO_KEY='wattsville-gfx-auto',GFX_NOTE_KEY='wattsville-gfx-noted',GFX_SLOW=25,GFX_WIN=3000;
+const GFX_NOTE='Low-power graphics on, for a smoother game. Change it in Help.';
+const GFX={mode:'auto',low:false,cap:2,weak:false,gpu:'',at:0,med:0,since:0,chk:0,win:[],pend:false,noted:false};
+const gfxGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const gfxSet=(k,v)=>{try{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}};
+// Mali-G5x/G7x/T, PowerVR Rogue GE/GM and SGX, Adreno 2xx–5xx, and software GL (SwiftShader, llvmpipe)
+const WEAK_GPU=/Mali-(G[57]\d(?!\d)|T\d|4\d\d)|PowerVR (Rogue G[EM]|SGX)|Adreno[^0-9]{0,8}[2-5]\d\d(?!\d)|SwiftShader|llvmpipe|softpipe/i;
+function gpuName(){try{const gl=R3.getContext(),x=gl.getExtension('WEBGL_debug_renderer_info');return String(gl.getParameter(x?x.UNMASKED_RENDERER_WEBGL:gl.RENDERER)||'')}catch(e){return ''}}
+const gfxPR=()=>Math.min(DPR,GFX.low?1:GFX.cap);
+function gfxShadows(on){
+  if(R3.shadowMap.enabled===on) return;
+  R3.shadowMap.enabled=on;sun.castShadow=on;
+  if(!on&&sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}
+  const seen=new Set();scene.traverse(o=>{for(const m of o.material?[].concat(o.material):[])if(!seen.has(m)){seen.add(m);m.dispose();m.needsUpdate=true}});
+  shadowsChanged();
+}
+function gfxStart(){
+  const m=gfxGet(GFX_KEY);GFX.mode=m==='full'||m==='low'?m:'auto';
+  GFX.gpu=gpuName();GFX.weak=WEAK_GPU.test(GFX.gpu);GFX.noted=gfxGet(GFX_NOTE_KEY)==='1';
+  GFX.low=GFX.mode==='low'||(GFX.mode==='auto'&&gfxGet(GFX_AUTO_KEY)==='1');
+  GFX.cap=GFX.mode==='auto'&&GFX.weak?1.5:2;gfxApply();
+}
+// the setting in Help. Full forgets the choice of Auto, so a later Auto measures again.
+function setGfx(m){
+  GFX.mode=m;gfxSet(GFX_KEY,m==='auto'?null:m);if(m==='full')gfxSet(GFX_AUTO_KEY,null);
+  GFX.low=m==='low'||(m==='auto'&&gfxGet(GFX_AUTO_KEY)==='1');GFX.cap=m==='auto'&&GFX.weak?1.5:2;
+  GFX.win.length=0;GFX.since=0;GFX.pend=false;gfxApply();
+}
+function syncGfxUI(){
+  for(const b of document.querySelectorAll('[data-gfx]'))b.setAttribute('aria-checked',String(b.dataset.gfx===GFX.mode));
+  const n=$('gfxNote');if(n)n.textContent=GFX.mode==='full'?'Full: pixel ratio 2 and shadows. Auto does not change it.'
+    :GFX.mode==='low'?'Low power: a softer picture, no shadows, 30 fps. For a slow phone or a long game on battery.'
+    :GFX.low?'Auto: low power is on for this device, because the game ran slowly.'
+    :'Auto: full graphics. If the game runs slowly, it changes to low power.';
+}
+function gfxApply(){if(R3.getPixelRatio()!==gfxPR())onResize();gfxShadows(!GFX.low);syncGfxUI()}
+onResize=()=>{R3.setPixelRatio(gfxPR());R3.setSize(W,H,false);shadowsChanged()};onResize();
 
 const _v=new T3.Vector3(),_d=new T3.Vector3(),_w=new T3.Vector3(),cA=new T3.Color(),cB=new T3.Color();
 function worldToScreen(x,z,h=0){_w.set(x,h+groundAt(x,z),z).project(cam3);return [(_w.x+1)/2*W,(1-_w.y)/2*H]}
@@ -2840,7 +2894,9 @@ function updateStreaks(dt){
   if(reduceMotion||!waterPts.length){streakM.count=0;return}
   streakM.material.color.copy(pcol(theme.surface));streakM.material.opacity=.6;const M4=new T3.Matrix4(),Q=new T3.Quaternion(),S=new T3.Vector3(1,1,1),P=new T3.Vector3(),Y=new T3.Vector3(0,1,0);
   const K=(FLOW[city().id]&&FLOW[city().id].k)||1;let n=0;
-  for(const s of SK){
+  // low power: a third of the streaks
+  const lim=GFX.low?NS/3:NS;
+  for(let k=0;k<lim;k++){const s=SK[k];
     if(s.t>=s.life||eFn(s.x,s.z)>WATER_Y-.06){if(!respawn(s))continue}
     const f=flowAt(s.x,s.z),v=.22*K;s.x+=f.x*v*dt;s.z+=f.z*v*dt;s.t+=dt;
     // a glint grows in, drifts, and shrinks away
@@ -3243,10 +3299,10 @@ function sync3D(now){
   CABLE.forEach(m=>m.opacity=(waveR<0?1:Math.max(.35,1-overEl*.5))*cFade);
   if(ho>=0) fadeCables(cFade);
   let pc=0;
-  if(waveR<0&&energized.size&&cFade>.6){const ph=reduceMotion?0:pulsePh,M4=_pM.makeRotationFromQuaternion(cam3.quaternion),p=_pP;
+  if(waveR<0&&energized.size&&cFade>.6){const PS=GFX.low?1:.5,ph=reduceMotion?0:pulsePh%PS,M4=_pM.makeRotationFromQuaternion(cam3.quaternion),p=_pP;
     // the disc sits a little toward the camera, where the front of a ball would be
     cam3.getWorldDirection(_pD).multiplyScalar(-.6*PULSE_R);
-    for(const {cv,len} of pulseCurves)for(let d=ph;d<len&&pc<4000;d+=.5){cv.getPointAt(d/len,p);M4.setPosition(p.x+_pD.x,p.y+.075+_pD.y,p.z+_pD.z);pulseM.setMatrixAt(pc++,M4)}}
+    for(const {cv,len} of pulseCurves)for(let d=ph;d<len&&pc<4000;d+=PS){cv.getPointAt(d/len,p);M4.setPosition(p.x+_pD.x,p.y+.075+_pD.y,p.z+_pD.z);pulseM.setMatrixAt(pc++,M4)}}
   pulseM.count=pc;pulseM.instanceMatrix.needsUpdate=true;
   // plants
   dropViews(pviews,plants);
@@ -3418,13 +3474,32 @@ function idleNow(now){
   if(st.over) return !!st.overAt&&now-st.overAt>3500;
   return st.paused;
 }
+// Auto graphics: the median of the frame intervals in play over the last GFX_WIN ms. The menu, a pause, the end of a
+// run and a hidden page do not count: they draw at 30 fps on purpose, or not at all.
+function gfxWatch(now,ms){
+  if(GFX.mode!=='auto'||GFX.low) return;
+  if(inMenu()||st.paused||st.over||previewing||document.hidden||ms>250){GFX.win.length=0;GFX.since=0;return}
+  if(!GFX.since) GFX.since=now;
+  const w=GFX.win;w.push(now,ms);while(w.length&&now-w[0]>GFX_WIN)w.splice(0,2);
+  if(now-GFX.since<GFX_WIN||now-GFX.chk<500) return;
+  GFX.chk=now;const a=[];for(let k=1;k<w.length;k+=2)a.push(w[k]);a.sort((x,y)=>x-y);const med=a[a.length>>1];
+  if(med>GFX_SLOW){GFX.low=true;GFX.at=now;GFX.med=med;gfxSet(GFX_AUTO_KEY,'1');if(!GFX.noted)GFX.pend=true;gfxApply()}
+}
+// the one-time notice of Auto waits in the news queue; a newer news item can replace it, so it asks again later
+function gfxNotice(){
+  if(!GFX.pend||newsQ.length||inMenu()||st.over) return;
+  news(()=>{GFX.pend=false;GFX.noted=true;gfxSet(GFX_NOTE_KEY,'1');notice(GFX_NOTE)});
+}
 function frame(now){
   if(botMode) return;
-  if(now-drawnAt<IDLE_MS&&idleNow(now)){requestAnimationFrame(frame);return}
-  drawnAt=now;
+  // low power: at most about 30 fps
+  if(now-drawnAt<IDLE_MS&&(GFX.low||idleNow(now))){requestAnimationFrame(frame);return}
+  drawnAt=now;gfxWatch(now,now-last);
   const dt=Math.max(0,Math.min(0.05,(now-last)/1000));last=now;dtDraw=dt;
   if(!st.paused&&!st.over) update(dt*SPEEDS[speedI].v);
-  pulsePh=(pulsePh+dt*1.1*pulseRate())%.5;
+  if(GFX.pend) gfxNotice();
+  // the phase runs over 1 unit: full graphics show a pulse each .5, low power each 1
+  pulsePh=(pulsePh+dt*1.1*pulseRate())%1;
   beaconT=(beaconT+dt*pulseRate())%BEACON.clock;
   flashes.forEach(f=>f.t-=dt);
   ripples.forEach(r=>r.t+=dt);ripples=ripples.filter(r=>r.t<r.dur);
@@ -3888,6 +3963,7 @@ $('prevCity').onclick=()=>slideToCity(cityI-1);
 $('nextCity').onclick=()=>slideToCity(cityI+1);
 $('rail').onclick=e=>{const b=e.target.closest('.tick');if(b)slideToCity(+b.dataset.i)};
 $('helpBtn').onclick=()=>{$('help').hidden=false;$('help').scrollTop=0;$('helpBack').focus({preventScroll:true})};
+for(const b of document.querySelectorAll('[data-gfx]'))b.onclick=()=>setGfx(b.dataset.gfx);
 $('helpBack').onclick=()=>{$('help').hidden=true;$('helpBtn').focus()};
 $('tipsBtn').onclick=()=>{forgetLessons();const b=$('tipsBtn');b.textContent='Tips will show again';b.disabled=true;
   setTimeout(()=>{b.textContent='Show tips again';b.disabled=false},2500)};
@@ -4021,6 +4097,8 @@ newGame();
 // two colours, no fuel and the slowest town. The lessons teach each tool when it first matters.
 // Later launches open a saved run paused, or the menu.
 let firstLaunch=false;try{firstLaunch=localStorage.getItem('wattsville-started')!=='1'&&!localStorage.getItem(RUN_KEY)&&!CITIES.some(c=>bestFor(c)>0);localStorage.setItem('wattsville-started','1')}catch(e){}
+// the graphics setting (after the test hooks, which go before newGame())
+gfxStart();
 if(firstLaunch) startCity(0);
 else if(!resumeRun()) openMenu();
 requestAnimationFrame(frame);
