@@ -698,36 +698,36 @@ const CITIES=[
   {id:'godalming',name:'Godalming',year:1881,place:'Surrey, England',source:'hydro',
    fact:'A water wheel at Westbrook Mill on the River Wey lit the town’s streets from September 1881.',
    why:'The world’s first public electricity supply: anyone in the town could ask to be connected, not only one mill or one house.',
-   plant:[-3,1],cable:40,bridges:2,cross:1,spawnMul:1.25,maxColors:2,area:[11,24],stars:[750,34500,37500],par:2.31,
+   plant:[-3,1],cable:40,bridges:2,cross:1,spawnMul:1.25,maxColors:2,area:[11,24],stars:[750,27000,36500],par:2.31,
    water:river([[-30,3],[-14,2],[-6,4],[2,3],[10,5],[18,4],[30,5]],1.6)},
   {id:'newyork',name:'New York',year:1882,place:'Lower Manhattan',source:'coal',
    fact:'Edison’s Pearl Street Station burned coal to turn its dynamos, and switched on for about 85 customers on 4 September 1882.',
    why:'The first central power station: one plant, cables under the streets and a meter for each paying customer. Power companies still work this way.',
-   plant:[3,1],cable:45,bridges:3,cross:1,spawnMul:1,maxColors:3,area:[11,24],stars:[250,7500,8500],par:1.49,
+   plant:[3,1],cable:45,bridges:3,cross:1,spawnMul:1,maxColors:3,area:[11,24],stars:[250,6750,8250],par:1.49,
    // Manhattan narrows to its southern tip between the Hudson (west) and the East River (east)
    water:(x,y)=>{const s=Math.max(0,y-2)*0.6,L=-8+s,R=7-s;return (x<=L&&x>L-3)||(x>=R&&x<R+2)||y>=9}},
   {id:'askov',name:'Askov',year:1891,place:'Jutland, Denmark',source:'wind',
    fact:'Poul la Cour built test wind turbines at the Askov folk high school from 1891, and trained the first “wind electricians”.',
    why:'La Cour measured the wind like a scientist and showed that farms and villages could make their own power. Denmark still leads the world in wind power.',
-   plant:[1,-1],cable:40,bridges:2,cross:1,spawnMul:1.1,maxColors:3,area:[11,24],stars:[750,7750,11250],par:1.89,
+   plant:[1,-1],cable:40,bridges:2,cross:1,spawnMul:1.1,maxColors:3,area:[11,24],stars:[1000,7500,11500],par:1.89,
    // open farmland with a small lake and a stream
    water:anyOf((x,y)=>Math.hypot((x+11)/1.4,y-6)<2.4,river([[-11,6],[-4,9],[4,10],[30,12]],1.0))},
   {id:'niagara',name:'Niagara Falls',year:1896,place:'New York, USA',source:'hydro',
    fact:'From 16 November 1896, the Adams Power Plant at Niagara Falls sent AC power to Buffalo, about 30 km away.',
    why:'Niagara proved that alternating current (AC) can carry power far from where it is made. It ended the “war of the currents”: the grids of the world use AC.',
-   plant:[-3,0],cable:45,bridges:4,cross:1,spawnMul:1.15,maxColors:4,area:[11,24],stars:[250,4500,5500],par:1.58,
+   plant:[-3,0],cable:45,bridges:4,cross:1,spawnMul:1.15,maxColors:4,area:[11,24],stars:[250,4250,7000],par:1.58,
    // the Niagara River runs north past the town
    water:river([[-4,-20],[-3,-8],[-1,-2],[1,4],[2,20]],3.2)},
   {id:'obninsk',name:'Obninsk',year:1954,place:'Kaluga region, USSR',source:'nuclear',
    fact:'On 27 June 1954 the Obninsk plant became the first nuclear power station to supply an electricity grid.',
    why:'Obninsk started the nuclear age of electricity: a little fuel makes a lot of power, with no smoke. France now gets most of its electricity this way.',
-   plant:[-6,-3],cable:50,bridges:3,cross:1,spawnMul:1,maxColors:4,area:[11,24],stars:[500,3500,5500],par:1.76,
+   plant:[-6,-3],cable:50,bridges:3,cross:1,spawnMul:1,maxColors:4,area:[11,24],stars:[250,3250,5250],par:1.76,
    // the Protva river runs along the north of the town
    water:river([[-30,-5],[-14,-4],[-6,-6],[2,-5],[10,-7],[30,-6]],2)},
   {id:'dubai',name:'Dubai',year:1961,place:'Deira and Bur Dubai',source:'gas',
    fact:'The Dubai Electricity Company began supplying Deira in 1961. Today, Dubai’s power stations burn natural gas.',
    why:'Dubai grew from a small trading town into a city of millions on power from oil and gas. Its gas plants also turn seawater into drinking water.',
-   plant:[-6,-1],cable:40,bridges:3,cross:1,spawnMul:1,maxColors:4,area:[11,24],stars:[750,23000,24500],par:2.1,
+   plant:[-6,-1],cable:40,bridges:3,cross:1,spawnMul:1,maxColors:4,area:[11,24],stars:[500,26500,27500],par:2.1,
    // the gas pipeline comes in from the west and runs through the town, south of the Creek
    pipe:[[-18,-3],[-7,-2],[-3,2],[4,4],[14,3],[22,-1]],
    // the Gulf coast to the north; the Creek divides Deira from Bur Dubai and ends in a lagoon
@@ -1024,10 +1024,15 @@ function densify(){
 }
 const an=w=>/^[aeiou]/i.test(w)?'an':'a';
 let riseNote=null; // the notice for buildings that start to rise close together: {t, c, l, n, pips, el}
+// a building about to rise on a network with no spare power for it: the newest-first rule will dim it when it rises
+function riseNoSpare(h){const t=h.net;if(!t||!h.upAt)return false;return t.cap-t.n-t.hs.reduce((a,x)=>a+soonDmd(x),0)<0}
 function startRise(h){
   const T=TYPES[h.color],l=h.lvl||0,add=riseDmd(h);
   h.upTo=l+1;h.upAt=st.t+DENSE.warn;
   sfx.pluck(h.color);ripple(h.x+.5,h.y+.5,h.color,1.2,0.8);
+  // no spare power in its network: a warning ring (see riseWarnRings) and a short note, before the rise
+  h.riseWarn=riseNoSpare(h);
+  if(h.riseWarn){const to=T.ups[l][0];news(()=>notice(`${cap1(an(to))} ${to} rises here soon. This network has no spare power.`,'grow'));floatText(h.x+.5,h.y-.4,`+${add} pip${add>1?'s':''} soon`);riseWarnRing(h);return add}
   const g=riseNote&&riseNote.st===st&&st.t-riseNote.t<8&&riseNote.c===h.color&&riseNote.l===l?riseNote:{st,c:h.color,l,n:0,pips:0,el:null};
   g.t=st.t;g.n++;g.pips+=add;riseNote=g;
   const from=l?T.ups[l-1]:[T.one,T.name.toLowerCase()],to=T.ups[l];
@@ -1038,9 +1043,17 @@ function startRise(h){
   floatText(h.x+.5,h.y-.4,`+${add} pip${add>1?'s':''} soon`);
   return add;
 }
+function riseWarnRing(h){ripples.length<400&&!reduceMotion&&!botMode&&ripples.push({x:h.x+.5,y:h.y+.5,c:h.color,r:1.5,dur:1.4,t:0,warn:true})}
+// every 1.5 s: a red ring around each building that rises soon on a network with no spare power. It stops when the
+// player adds pips to that network.
+let riseWarnT=0;
+function riseWarnRings(dt){
+  if((riseWarnT+=dt)<1.5)return;riseWarnT=0;
+  for(const h of houses)if(h.upAt){h.riseWarn=riseNoSpare(h);if(h.riseWarn)riseWarnRing(h)}
+}
 function finishRise(h){
   const add=riseDmd(h),T=TYPES[h.color];
-  h.lvl=h.upTo;delete h.upAt;delete h.upTo;h.lvAt=st.t;
+  h.lvl=h.upTo;delete h.upAt;delete h.upTo;delete h.riseWarn;h.lvAt=st.t;
   floatText(h.x+.5,h.y-.4,`${T.ups[h.lvl-1][0]} +${add} pip${add>1?'s':''}`);sfx.bell(h.color,2);ripple(h.x+.5,h.y+.5,h.color,1.6,1);
   ensureSupply(h.color);allocate();
 }
@@ -1186,8 +1199,13 @@ function lk(i,j,c){const a=Math.min(i,j),b=Math.max(i,j);return (a*N+b)*4+c}
 function unlk(k){const c=k%4,r=(k-c)/4;return {a:Math.floor(r/N),b:r%N,c}}
 function hasC(i,c){const e=occ[i];return e?e.color===c:wires[i].includes(c)}
 
+// the order of supply in a short network: the oldest first. A building that rose a level counts as new from its rise.
+// Equal times keep the order of arrival (houses is in that order, and sort is stable).
+const newestLast=(a,b)=>Math.max(a.born,a.lvAt??-1e9)-Math.max(b.born,b.lvAt??-1e9);
+// a connected customer with no pip left still counts as connected (dim, not waiting): it gets a tiny share
+const MIN_SHARE=0.001;
 function allocate(){
-  houses.forEach(h=>{h.prev=h.powered;h.powered=false;h.share=0});plants.forEach(p=>{p.load=0;p.over=false;p.extra=0});
+  houses.forEach(h=>{h.prev=h.powered;h.powered=false;h.share=0;h.net=null;delete h.even});plants.forEach(p=>{p.load=0;p.over=false;p.extra=0});
   const en=new Map(); // link key -> the square current flows from (outward from the plant)
   for(let c=0;c<st.colors;c++){
     const vis=new Uint8Array(N);
@@ -1218,10 +1236,18 @@ function allocate(){
           if(!reached[j]){reached[j]=1;bq.push(j)}
         }
       }
-      // Brownout: a network with more homes than its plants' pips splits the power evenly.
-      // Every home in it gets cap/n of a full supply: it dims, earns less, and slowly heads for dark.
-      const cap=ps.reduce((a,p)=>a+p.cap,0),n=hs.reduce((a,h)=>a+dmd(h),0),share=n?Math.min(1,cap/n):1;
-      hs.forEach(h=>{h.share=share;h.powered=share>=1});
+      // Brownout: a network with more demand than its plants' pips lights its oldest customers first. The newest
+      // buildings (a new customer, or a building that just rose a level) share what is left: they dim, earn less and
+      // head for dark, and the older homes stay lit. See newestLast. They head for dark at the pace of the even share
+      // of the network (cap/n, h.even), as all homes did when they shared the power evenly: the rule moves the dimming
+      // to the newest buildings, and does not make a blackout come sooner.
+      const cap=ps.reduce((a,p)=>a+p.cap,0),n=hs.reduce((a,h)=>a+dmd(h),0);
+      if(n<=cap) hs.forEach(h=>{h.share=1;h.powered=true});
+      else{const o=hs.slice().sort(newestLast);let left=cap,k=0;
+        for(;k<o.length&&dmd(o[k])<=left;k++){o[k].share=1;o[k].powered=true;left-=dmd(o[k])}
+        const rest=o.slice(k),rd=rest.reduce((a,h)=>a+dmd(h),0),sh=Math.max(MIN_SHARE,left/rd);
+        rest.forEach(h=>{h.share=sh;h.even=cap/n;h.powered=false})}
+      const net={cap,n,hs};hs.forEach(h=>h.net=net);
       let left=Math.min(cap,n);
       for(const p of ps){p.load=Math.min(p.cap,left);left-=p.load;p.over=n>cap}
       if(n>cap&&ps.length) ps[0].extra=n-cap;
@@ -1673,7 +1699,7 @@ function saveRun(){
   if(previewing||!st||st.over||!$('intro').hidden||exitAnim) return;
   const ws=[];wires.forEach((w,i)=>{if(w.length)ws.push([i,w])});
   const ix=a=>{const out=[];a.forEach((v,i)=>{if(v)out.push(i)});return out};
-  const strip=e=>{const o={...e};delete o.vis;delete o.litAt;return o};
+  const strip=e=>{const o={...e};delete o.vis;delete o.litAt;delete o.net;return o};
   const run={v:3,city:city().id,st:{...st,paused:true,mode:'draw'},wires:ws,links:[...links],cross:ix(cross),bridge:ix(bridge),plants:plants.map(strip),houses:houses.map(strip)};
   try{localStorage.setItem(RUN_KEY,JSON.stringify(run))}catch(e){}
 }
@@ -2049,7 +2075,7 @@ function update(dt){
     else{
       // brownout homes pay their share; they dim more slowly than unconnected homes, never faster
       const sh=h.share||0;earn(dt*rate*sh*payOf(h));
-      const pb=h.b;h.b+=dt*(sh>0?Math.min(1/BAL.dark,(1-sh)/BAL.brown):1/BAL.dark);
+      const pb=h.b;h.b+=dt*(sh>0?Math.min(1/BAL.dark,(1-(h.even??sh))/BAL.brown):1/BAL.dark);
       const deep=pb<0.8&&h.b>=0.8;
       if((pb<0.5&&h.b>=0.5)||deep){const n=performance.now();if(n-dimSfxAt>=250){dimSfxAt=n;sfx.dim(h.color,deep)}}
       if(h.b>=1){h.b=1;gameOver(h);return}
@@ -2062,6 +2088,7 @@ function update(dt){
   // a big customer counts as two arrivals, so total demand grows at the same pace whatever appears
   if(st.spawnT<=0){const d=growTown();st.spawnT=Math.max(BAL.spawnMin,BAL.spawnStart-st.t/BAL.spawnRamp)*city().spawnMul*(d||1);allocate()}
   for(const h of houses) if(h.upAt&&st.t>=h.upAt) finishRise(h);
+  riseWarnRings(dt);
   // rising demand: a customer that has been around a while buys something new and needs another pip
   st.growT-=dt;
   if(st.growT<=0){
@@ -3601,9 +3628,10 @@ function autoUpgrade(){
   const net=netSquares(idx(worst.x,worst.y),worst.color);let p=null;
   for(const q of plants)if(q.color===worst.color&&net[idx(q.x,q.y)]&&!atMax(q)&&(!p||upsOf(q)<upsOf(p)))p=q;
   if(p){if(st.money>=upCost(p)+10)buyUpgrade(p);return}
-  // all its plants are at the max: a new plant next to one of its dim customers (two tries keep the bot fast)
+  // all its plants are at the max: a new plant next to one of its customers (two tries keep the bot fast). A short
+  // network dims only its newest customers (newestLast), so the bot picks from all of them, as when all dimmed.
   if(st.money<plantCost()+5)return;
-  const dim=houses.filter(h=>h.color===worst.color&&!h.powered&&net[idx(h.x,h.y)]);
+  const dim=houses.filter(h=>h.color===worst.color&&net[idx(h.x,h.y)]);
   for(let k=0;k<Math.min(2,dim.length);k++)if(plantNear(dim[rnd(0,dim.length-1)]))return;
 }
 // the price of cable through a square, or -1 when the player cannot pass it
