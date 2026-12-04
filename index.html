@@ -698,36 +698,36 @@ const CITIES=[
   {id:'godalming',name:'Godalming',year:1881,place:'Surrey, England',source:'hydro',
    fact:'A water wheel at Westbrook Mill on the River Wey lit the town’s streets from September 1881.',
    why:'The world’s first public electricity supply: anyone in the town could ask to be connected, not only one mill or one house.',
-   plant:[-3,1],cable:40,bridges:2,cross:1,spawnMul:1.25,maxColors:2,area:[11,24],stars:[1250,23000,24000],par:2.31,
+   plant:[-3,1],cable:40,bridges:2,cross:1,spawnMul:1.25,maxColors:2,area:[11,24],stars:[750,34500,37500],par:2.31,
    water:river([[-30,3],[-14,2],[-6,4],[2,3],[10,5],[18,4],[30,5]],1.6)},
   {id:'newyork',name:'New York',year:1882,place:'Lower Manhattan',source:'coal',
    fact:'Edison’s Pearl Street Station burned coal to turn its dynamos, and switched on for about 85 customers on 4 September 1882.',
    why:'The first central power station: one plant, cables under the streets and a meter for each paying customer. Power companies still work this way.',
-   plant:[3,1],cable:45,bridges:3,cross:1,spawnMul:1,maxColors:3,area:[11,24],stars:[500,7250,8750],par:1.49,
+   plant:[3,1],cable:45,bridges:3,cross:1,spawnMul:1,maxColors:3,area:[11,24],stars:[250,7500,8500],par:1.49,
    // Manhattan narrows to its southern tip between the Hudson (west) and the East River (east)
    water:(x,y)=>{const s=Math.max(0,y-2)*0.6,L=-8+s,R=7-s;return (x<=L&&x>L-3)||(x>=R&&x<R+2)||y>=9}},
   {id:'askov',name:'Askov',year:1891,place:'Jutland, Denmark',source:'wind',
    fact:'Poul la Cour built test wind turbines at the Askov folk high school from 1891, and trained the first “wind electricians”.',
    why:'La Cour measured the wind like a scientist and showed that farms and villages could make their own power. Denmark still leads the world in wind power.',
-   plant:[1,-1],cable:40,bridges:2,cross:1,spawnMul:1.1,maxColors:3,area:[11,24],stars:[1250,7500,11250],par:1.89,
+   plant:[1,-1],cable:40,bridges:2,cross:1,spawnMul:1.1,maxColors:3,area:[11,24],stars:[750,7750,11250],par:1.89,
    // open farmland with a small lake and a stream
    water:anyOf((x,y)=>Math.hypot((x+11)/1.4,y-6)<2.4,river([[-11,6],[-4,9],[4,10],[30,12]],1.0))},
   {id:'niagara',name:'Niagara Falls',year:1896,place:'New York, USA',source:'hydro',
    fact:'From 16 November 1896, the Adams Power Plant at Niagara Falls sent AC power to Buffalo, about 30 km away.',
    why:'Niagara proved that alternating current (AC) can carry power far from where it is made. It ended the “war of the currents”: the grids of the world use AC.',
-   plant:[-3,0],cable:45,bridges:4,cross:1,spawnMul:1.15,maxColors:4,area:[11,24],stars:[1000,5000,6250],par:1.58,
+   plant:[-3,0],cable:45,bridges:4,cross:1,spawnMul:1.15,maxColors:4,area:[11,24],stars:[250,4500,5500],par:1.58,
    // the Niagara River runs north past the town
    water:river([[-4,-20],[-3,-8],[-1,-2],[1,4],[2,20]],3.2)},
   {id:'obninsk',name:'Obninsk',year:1954,place:'Kaluga region, USSR',source:'nuclear',
    fact:'On 27 June 1954 the Obninsk plant became the first nuclear power station to supply an electricity grid.',
    why:'Obninsk started the nuclear age of electricity: a little fuel makes a lot of power, with no smoke. France now gets most of its electricity this way.',
-   plant:[-6,-3],cable:50,bridges:3,cross:1,spawnMul:1,maxColors:4,area:[11,24],stars:[750,5000,7000],par:1.76,
+   plant:[-6,-3],cable:50,bridges:3,cross:1,spawnMul:1,maxColors:4,area:[11,24],stars:[500,3500,5500],par:1.76,
    // the Protva river runs along the north of the town
    water:river([[-30,-5],[-14,-4],[-6,-6],[2,-5],[10,-7],[30,-6]],2)},
   {id:'dubai',name:'Dubai',year:1961,place:'Deira and Bur Dubai',source:'gas',
    fact:'The Dubai Electricity Company began supplying Deira in 1961. Today, Dubai’s power stations burn natural gas.',
    why:'Dubai grew from a small trading town into a city of millions on power from oil and gas. Its gas plants also turn seawater into drinking water.',
-   plant:[-6,-1],cable:40,bridges:3,cross:1,spawnMul:1,maxColors:4,area:[11,24],stars:[1000,20250,21250],par:2.1,
+   plant:[-6,-1],cable:40,bridges:3,cross:1,spawnMul:1,maxColors:4,area:[11,24],stars:[750,23000,24500],par:2.1,
    // the gas pipeline comes in from the west and runs through the town, south of the Creek
    pipe:[[-18,-3],[-7,-2],[-3,2],[4,4],[14,3],[22,-1]],
    // the Gulf coast to the north; the Creek divides Deira from Bur Dubai and ends in a lagoon
@@ -758,16 +758,16 @@ const bestFor=c=>{try{return +localStorage.getItem(BEST_KEY+c.id)||0}catch(e){re
    Bonuses: +$2 the first time a home is connected; +$5 for saving a home that was more than 60% dim.
    Spending: cable $1 a square, bridges $8 a water square (both refunded when erased), crossovers $10,
    plant upgrades (+2 pips) and new plants. An upgrade's price depends only on the level of that plant
-   (see stepCost), and each plant takes at most ECON.upMax upgrades; a new plant's price rises by a
-   percentage with each plant bought.
+   (see stepCost), and each plant takes at most ECON.upMax upgrades. A new plant has one flat price (ECON.plant
+   times the source's cost); each plant then pays a weekly running cost (UPKEEP.plant), so many plants cost more
+   each week, not more to buy.
    Stars: three targets for the profit of a run: the most cash the company had, less the money it started with,
    less refunds not spent again (st.refund: erased cable, sold plants). So erase and sell cannot raise the score.
    So a lean network beats a big wasteful one. All cities are open from the start. */
-const ECON={pay:0.25,allLit:1.25,cable:1,bridge:8,cross:10,up:15,upGrow:1.5,upFlat:0,upStep:0,upMax:3,plant:25,plantMul:1.2,first:2,saved:5,
-  // buy land (see 'buy land'): land 'clear' | 'off' (the harness flag); the first purchase costs landK times the next
-  // plant, and each purchase costs landMul times the one before
-  // purchases, at most landRing squares out from the town's edge
-  land:'clear',landK:1,landMul:2,landRing:2};
+const ECON={pay:0.25,allLit:1.25,cable:1,bridge:8,cross:10,up:15,upGrow:1.5,upFlat:0,upStep:0,upMax:3,plant:50,first:2,saved:5,
+  // buy land (see 'buy land'): land 'clear' | 'off' (the harness flag); the first purchase costs landK times the
+  // plant price, and each purchase costs landMul times the one before, at most landRing squares out from the town's edge
+  land:'clear',landK:2,landMul:2,landRing:2};
 // pacing: seconds a powered home takes to fully recover; an unconnected home to go dark; the brownout
 // dimming divisor; and how often homes appear (start, fastest, and how quickly it speeds up)
 const BAL={recover:30,dark:70,brown:40,spawnStart:14,spawnMin:6,spawnRamp:120,
@@ -780,15 +780,16 @@ const BAL={recover:30,dark:70,brown:40,spawnStart:14,spawnMin:6,spawnRamp:120,
    to a full one. tower: the first week a building can rise to level 2. From week lotWeek, a new home or
    customer can arrive one level up, with a chance that grows by lotStep a week to lotMax. */
 const DENSE={mul:[1,2,3],warn:12,lo:.25,hi:.85,room:30,tower:7,lotWeek:6,lotStep:.08,lotMax:.35};
-// weekly running costs: per cable square, per bridge square, per crossover; a plant pays a base amount
+// weekly running costs: per cable square, per bridge square, per crossover; a plant pays a running cost (plant)
 // and an amount for each pip of capacity, used or not, so spare capacity costs money
-const UPKEEP={cable:1.2,bridge:5,cross:4,plant:12,pip:6};
+const UPKEEP={cable:1.2,bridge:5,cross:4,plant:40,pip:6};
 const plantUpkeep=p=>UPKEEP.plant+UPKEEP.pip*p.cap;
 function upkeep(){
   let cable=0,bridges=0,crosses=0;
   for(let i=0;i<N;i++){cable+=wires[i].length;if(bridge[i])bridges++;if(cross[i])crosses++}
   const c=cable*UPKEEP.cable,b=bridges*UPKEEP.bridge,x=crosses*UPKEEP.cross,p=plants.reduce((a,q)=>a+plantUpkeep(q),0),f=st.fuel||0;
-  return {total:Math.round(c+b+x+p)+Math.round(f),cable:Math.round(c+b+x),plants:Math.round(p),fuel:Math.round(f)};
+  // run: the running cost of the plants (part of plants); the rest of plants is the pips
+  return {total:Math.round(c+b+x+p)+Math.round(f),cable:Math.round(c+b+x),plants:Math.round(p),run:plants.length*UPKEEP.plant,fuel:Math.round(f)};
 }
 /* Customer types. Each color is a supply voltage serving one kind of customer. Voltages are
    representative labels (they varied by country and era). Big customers use more plant capacity
@@ -816,7 +817,7 @@ const atMax=p=>upsOf(p)>=ECON.upMax;
 const cheapestUp=c=>{let best=null;for(const p of plants)if((c===undefined||p.color===c)&&!atMax(p)){const k=upsOf(p);if(!best||k<best.k)best={p,k}}return best?best.p:null};
 // no plant (or a plant at the max) has no upgrade price: Infinity, so a new plant is always the cheaper choice
 const upCost=p=>{if(p===undefined)p=cheapestUp();return p&&!atMax(p)?stepCost(upsOf(p)):Infinity};
-const plantCost=()=>Math.round(ECON.plant*SRC().cost*Math.pow(ECON.plantMul,st.built));
+const plantCost=()=>Math.round(ECON.plant*SRC().cost);
 function earn(x){st.money+=x;st.weekIn=(st.weekIn||0)+x;st.gPaid=(st.gPaid||0)+x}
 // money back from an erase or a sale: the player can spend it, but it is not profit. st.refund holds the refunds
 // not yet spent again; spend() uses them up first. So a refund never raises the score, and a rebuild with refund
@@ -835,14 +836,14 @@ function spend(x,what){
 const fmt$=v=>(v<0?'\u2212\u2060':'')+'$'+Math.floor(Math.abs(v)+1e-9).toLocaleString();
 const starsFor=(c,score)=>c.stars.filter(s=>score>=s).length;
 /* Efficiency grade (a prototype, see README, Balance harness): how much the customers paid for each $1 of bills
-   and building, times the share of customers lit over the run. A new plant counts at its first price, so the
-   rising plant price does not lower the grade. Bought land (buy land) counts the same way, at its first price.
+   and building, times the share of customers lit over the run. A new plant counts at its flat price. Bought land
+   (buy land) counts at its first price, so the rising land price does not lower the grade.
    Refunds (an erase, a sale) are not pay: only earn() adds to gPaid. score: that number over the city's par (the lean bot's median).
    No grade before week 3: week 1 has no bills. The grade does not change the stars. */
 const GRADES=[[1.10,'Gold'],[0.95,'Silver'],[0.80,'Bronze']];
 function effRun(){
   if(!st||st.week<3||!(st.gT>0)) return null;
-  // a plant and a land purchase count at their first price, as the prices rise with each purchase
+  // a plant counts at its flat price; a land purchase at the first land price, as that price rises with each purchase
   const first=ECON.plant*SRC().cost;
   const cost=(st.gBill||0)+Math.max(0,st.gCable||0)+(st.gUp||0)+st.built*first+(st.landN||0)*ECON.landK*first;
   const per=(st.gPaid||0)/Math.max(1,cost),lit=st.gLit/st.gT;
@@ -1887,7 +1888,7 @@ function incomeRate(){
   return houses.reduce((a,h)=>a+rate*payOf(h)*payShare(h),0);
 }
 // the bill on Sunday: cable and plants as they stand, and fuel for a full week at today's load
-function weekBill(){const u=upkeep(),fuel=Math.round(plants.reduce((a,p)=>a+plantFuel(p),0));return {cable:u.cable,plants:u.plants,fuel,total:u.cable+u.plants+fuel}}
+function weekBill(){const u=upkeep(),fuel=Math.round(plants.reduce((a,p)=>a+plantFuel(p),0));return {cable:u.cable,plants:u.plants,run:u.run,fuel,total:u.cable+u.plants+fuel}}
 // week 1 has no bills (see weekEnd), so its profit a week is the income only
 const netWeek=()=>Math.round(incomeRate()*WEEK-(st.week>1?weekBill().total:0));
 function noMoney(x,what){
@@ -1940,6 +1941,7 @@ function showStatement(W,kept){
   el.innerHTML=`<div class="hd"><span>Week ${W.wk}: cash ${loss?'down':'up'}</span><b>${nbs$(W.cash)}</b></div>`+
     `<div class="split">${[['',W.inc],['b',W.bill],['c',W.build]].filter(x=>x[1]>0).map(([k,v])=>`<i class="${k}" style="flex:${v/tot}"></i>`).join('')}</div>`+
     `<div class="lg"><span>Paid ${fmt$(W.inc)}</span><span style="color:var(--neg)">Bills ${fmt$(W.bill)}</span><span style="color:color-mix(in srgb,var(--net-c) 75%,var(--ink))">Building ${fmt$(W.build)}</span>${W.ref>0?`<span style="color:var(--muted)">Refunds ${fmt$(W.ref)}, not profit</span>`:''}</div>`+
+    (W.bills&&W.bills.run>0?`<p class="rc">Plant running cost: ${pl(W.bills.run/UPKEEP.plant,'plant')} × $${UPKEEP.plant} = <b>${nb$(W.bills.run)}</b> of the bills.</p>`:'')+
     `<p>Running profit: <b>${nbs$(run)}</b> a week before building.`+(W.wk===1?' Bills start in week 2.':'')+
       (nx?` Next star at <b>${fmt$(nx)}</b>${wks?`: about ${pl(wks,'week')}`:''}.`:'')+`</p>`+
     (W.note?`<p>${W.note}</p>`:'')+(eff?`<p class="grade">${gradeHtml(eff)}</p>`:'')+
@@ -2141,12 +2143,13 @@ function fillBreakdown(net){
     (mul>1?`<div class="r"><span>All lit: ×${ECON.allLit}</span><b class="pos">+${nb$(base*(mul-1))}</b></div>`:'')+
     `<div class="sep"></div>`+
     `<div class="r"><span>Cable: ${pl(sq,'square')}${br?`, ${pl(br,'bridge')}`:''}${xs?`, ${pl(xs,'crossover')}`:''}</span><b class="neg">−${nb$(b.cable)}</b></div>`+
-    `<div class="r"><span>Plants: ${plants.length}, ${pl(pips,'pip')}</span><b class="neg">−${nb$(b.plants)}</b>${spare>0?`<small>${pl(spare,'spare pip')}: ${nb$(spare*UPKEEP.pip)} of this</small>`:''}</div>`+
+    `<div class="r"><span>Running cost: ${pl(plants.length,'plant')} × $${UPKEEP.plant}</span><b class="neg">−${nb$(b.run)}</b></div>`+
+    `<div class="r"><span>Pips: ${pips} × $${UPKEEP.pip}</span><b class="neg">−${nb$(b.plants-b.run)}</b>${spare>0?`<small>${pl(spare,'spare pip')}: ${nb$(spare*UPKEEP.pip)} of this</small>`:''}</div>`+
     (b.fuel?`<div class="r"><span>Fuel</span><b class="neg">−${nb$(b.fuel)}</b></div>`:'')+
     `<div class="sep"></div>`+
     `<div class="r tot"><span>${st.week===1?'Profit in week 1':'Profit a week'}</span><b class="${net<0?'neg':'pos'}">${nbs$(net)}</b></div>`+
     (st.week===1?`<div class="r"><small>Week 1 has no bills. From week 2, the bills above make it ${nbs$(Math.round(incomeRate()*WEEK-b.total))} a week.</small></div>`:'')+
-    `<div class="nx">${cp?`Next +2 pips: <b>${nb$(upCost(cp))}</b>${upsOf(cp)>0?' (the cheapest plant)':''}`:`All plants at the max (${ECON.upMax} upgrades)`} · new plant: <b>${nb$(plantCost())}</b> (+${Math.round((ECON.plantMul-1)*100)}% each)</div>`+
+    `<div class="nx">${cp?`Next +2 pips: <b>${nb$(upCost(cp))}</b>${upsOf(cp)>0?' (the cheapest plant)':''}`:`All plants at the max (${ECON.upMax} upgrades)`} · new plant: <b>${nb$(plantCost())}</b> + $${UPKEEP.plant}/wk to run</div>`+
     `<div class="tip">${bestAction()}</div>`+(st.lastW?`<button type="button" class="linkbtn stl" data-stmt>Week ${st.lastW.wk} statement</button>`:'');
   if($('brk').innerHTML!==html)$('brk').innerHTML=html;
 }
