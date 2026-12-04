@@ -698,36 +698,36 @@ const CITIES=[
   {id:'godalming',name:'Godalming',year:1881,place:'Surrey, England',source:'hydro',
    fact:'A water wheel at Westbrook Mill on the River Wey lit the town’s streets from September 1881.',
    why:'The world’s first public electricity supply: anyone in the town could ask to be connected, not only one mill or one house.',
-   plant:[-3,1],cable:40,bridges:2,cross:1,spawnMul:1.25,maxColors:2,area:[11,24],stars:[1000,12500,13500],par:2.31,
+   plant:[-3,1],cable:40,bridges:2,cross:1,spawnMul:1.25,maxColors:2,area:[11,24],stars:[1250,23000,24000],par:2.31,
    water:river([[-30,3],[-14,2],[-6,4],[2,3],[10,5],[18,4],[30,5]],1.6)},
   {id:'newyork',name:'New York',year:1882,place:'Lower Manhattan',source:'coal',
    fact:'Edison’s Pearl Street Station burned coal to turn its dynamos, and switched on for about 85 customers on 4 September 1882.',
    why:'The first central power station: one plant, cables under the streets and a meter for each paying customer. Power companies still work this way.',
-   plant:[3,1],cable:45,bridges:3,cross:1,spawnMul:1,maxColors:3,area:[11,24],stars:[750,4500,7000],par:1.49,
+   plant:[3,1],cable:45,bridges:3,cross:1,spawnMul:1,maxColors:3,area:[11,24],stars:[500,7250,8750],par:1.49,
    // Manhattan narrows to its southern tip between the Hudson (west) and the East River (east)
    water:(x,y)=>{const s=Math.max(0,y-2)*0.6,L=-8+s,R=7-s;return (x<=L&&x>L-3)||(x>=R&&x<R+2)||y>=9}},
   {id:'askov',name:'Askov',year:1891,place:'Jutland, Denmark',source:'wind',
    fact:'Poul la Cour built test wind turbines at the Askov folk high school from 1891, and trained the first “wind electricians”.',
    why:'La Cour measured the wind like a scientist and showed that farms and villages could make their own power. Denmark still leads the world in wind power.',
-   plant:[1,-1],cable:40,bridges:2,cross:1,spawnMul:1.1,maxColors:3,area:[11,24],stars:[1250,4750,7750],par:1.89,
+   plant:[1,-1],cable:40,bridges:2,cross:1,spawnMul:1.1,maxColors:3,area:[11,24],stars:[1250,7500,11250],par:1.89,
    // open farmland with a small lake and a stream
    water:anyOf((x,y)=>Math.hypot((x+11)/1.4,y-6)<2.4,river([[-11,6],[-4,9],[4,10],[30,12]],1.0))},
   {id:'niagara',name:'Niagara Falls',year:1896,place:'New York, USA',source:'hydro',
    fact:'From 16 November 1896, the Adams Power Plant at Niagara Falls sent AC power to Buffalo, about 30 km away.',
    why:'Niagara proved that alternating current (AC) can carry power far from where it is made. It ended the “war of the currents”: the grids of the world use AC.',
-   plant:[-3,0],cable:45,bridges:4,cross:1,spawnMul:1.15,maxColors:4,area:[11,24],stars:[750,2000,4750],par:1.58,
+   plant:[-3,0],cable:45,bridges:4,cross:1,spawnMul:1.15,maxColors:4,area:[11,24],stars:[1000,5000,6250],par:1.58,
    // the Niagara River runs north past the town
    water:river([[-4,-20],[-3,-8],[-1,-2],[1,4],[2,20]],3.2)},
   {id:'obninsk',name:'Obninsk',year:1954,place:'Kaluga region, USSR',source:'nuclear',
    fact:'On 27 June 1954 the Obninsk plant became the first nuclear power station to supply an electricity grid.',
    why:'Obninsk started the nuclear age of electricity: a little fuel makes a lot of power, with no smoke. France now gets most of its electricity this way.',
-   plant:[-6,-3],cable:50,bridges:3,cross:1,spawnMul:1,maxColors:4,area:[11,24],stars:[750,3500,4750],par:1.76,
+   plant:[-6,-3],cable:50,bridges:3,cross:1,spawnMul:1,maxColors:4,area:[11,24],stars:[750,5000,7000],par:1.76,
    // the Protva river runs along the north of the town
    water:river([[-30,-5],[-14,-4],[-6,-6],[2,-5],[10,-7],[30,-6]],2)},
   {id:'dubai',name:'Dubai',year:1961,place:'Deira and Bur Dubai',source:'gas',
    fact:'The Dubai Electricity Company began supplying Deira in 1961. Today, Dubai’s power stations burn natural gas.',
    why:'Dubai grew from a small trading town into a city of millions on power from oil and gas. Its gas plants also turn seawater into drinking water.',
-   plant:[-6,-1],cable:40,bridges:3,cross:1,spawnMul:1,maxColors:4,area:[11,24],stars:[750,10500,11500],par:2.1,
+   plant:[-6,-1],cable:40,bridges:3,cross:1,spawnMul:1,maxColors:4,area:[11,24],stars:[1000,20250,21250],par:2.1,
    // the gas pipeline comes in from the west and runs through the town, south of the Creek
    pipe:[[-18,-3],[-7,-2],[-3,2],[4,4],[14,3],[22,-1]],
    // the Gulf coast to the north; the Creek divides Deira from Bur Dubai and ends in a lagoon
@@ -1287,7 +1287,8 @@ function buyUpgrade(p){
   if(atMax(p)){sfx.thud();notice(`This plant has all ${ECON.upMax} upgrades. Build a new plant for more pips.`);return false}
   const c=upCost(p);if(!spend(c,'+2 pips cost')) return false;
   // the hold label and the card showed the price: no float
-  p.cap+=2;p.ups=upsOf(p)+1;st.ups++;p.paid=(p.paid||0)+c;st.wkUp=(st.wkUp||0)+c;st.gUp=(st.gUp||0)+c;st.wkUpN=(st.wkUpN||0)+1;
+  // count the step before adding the pips: for an old save, upsOf reads the level from the pips
+  p.ups=upsOf(p)+1;p.cap+=2;st.ups++;p.paid=(p.paid||0)+c;st.wkUp=(st.wkUp||0)+c;st.gUp=(st.gUp||0)+c;st.wkUpN=(st.wkUpN||0)+1;
   sfx.bell(p.color,2);ripple(p.x+.5,p.y+.5,p.color,2.2,1.65);ensureSupply(p.color);allocate();return true;
 }
 // buy a new plant on an empty land square, in the color chosen on the tool
