@@ -94,7 +94,8 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .legend{gap:10px}
 /* map-label HUD: no boxes, a soft fade at the screen edge keeps it readable */
 .bar{background:linear-gradient(to bottom,color-mix(in srgb,var(--fog) 92%,transparent) 0%,color-mix(in srgb,var(--fog) 60%,transparent) 60%,transparent 100%);padding-bottom:22px}
-.tray{background:linear-gradient(to top,color-mix(in srgb,var(--fog) 80%,transparent) 0%,transparent 100%);padding-top:18px}
+/* the same fade under the dock, mirrored: the map fades out under the tools and does not end in a hard edge */
+.tray{background:linear-gradient(to top,color-mix(in srgb,var(--fog) 92%,transparent) 0%,color-mix(in srgb,var(--fog) 60%,transparent) 60%,transparent 100%);padding-top:22px}
 .hud{display:flex;flex-direction:column;gap:4px;min-width:0}
 .hud-top{display:flex;align-items:baseline;gap:8px}
 .upkeep{font-size:11px;color:var(--muted);font-family:var(--font-body)}
@@ -502,10 +503,11 @@ body.in-menu .notices{display:none}
 
 <nav class="tray" aria-label="Tools">
   <div class="dock">
-  <button class="tool" id="tErase" style="--tc:var(--danger)" aria-pressed="false" aria-label="Erase" title="Erase (E): turn on to remove cable and get the money back; turn off to draw cable again"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h5.5M15.5 12H21" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M9.8 8.8l4.4 6.4M14.2 8.8l-4.4 6.4" stroke="var(--tc)" stroke-width="1.9" stroke-linecap="round"/></svg><span class="nm">Erase</span><span class="n">E</span></button>
+  <button class="tool" id="tCable" style="--tc:var(--net-a)" aria-pressed="true" aria-label="Cable" title="Cable (C): drag from a plant or a customer to lay cable. Only this tool lays cable."><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17C7 17 7 7 12 7S17 17 21 17" fill="none" stroke="var(--tc)" stroke-width="1.9" stroke-linecap="round"/><circle cx="3" cy="17" r="1.6" fill="currentColor"/><circle cx="21" cy="17" r="1.6" fill="currentColor"/></svg><span class="nm">Cable</span><span class="n">C</span></button>
+  <button class="tool" id="tErase" style="--tc:var(--danger)" aria-pressed="false" aria-label="Erase" title="Erase (E): drag over cable to remove it and get the money back. Tap Cable (C) to lay cable again."><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h5.5M15.5 12H21" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M9.8 8.8l4.4 6.4M14.2 8.8l-4.4 6.4" stroke="var(--tc)" stroke-width="1.9" stroke-linecap="round"/></svg><span class="nm">Erase</span><span class="n">E</span></button>
   <button class="tool" id="tPlant" aria-pressed="false" aria-label="Build a plant" title="Build a plant: drag it onto the map, or tap (P) and then tap a lit square. Tap again to change its color."><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5v3M12 18.5v3" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="var(--tc)" stroke-width="1.9"/><path d="M8.7 12c1.1-2.2 2.2-2.2 3.3 0s2.2 2.2 3.3 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span class="nm">Plant</span><span class="n" id="nPlant">$60</span><span class="wk2" id="nPlantUp"></span><em id="nPlantShort" hidden></em></button>
   </div>
-  <span class="hint">Double-click to zoom · Right-drag to erase · Tap a plant to upgrade or sell · Space pause · S speed · M sound · P plant</span>
+  <span class="hint">Double-click to zoom · Right-drag to erase · Tap a plant to upgrade or sell · Space pause · S speed · M sound · C cable · E erase · P plant</span>
 </nav>
 
 <script src="vendor/three.min.js"></script>
@@ -1463,7 +1465,7 @@ function updateView(dt){
     const t=Math.min(1,(zoom.z-1)/Math.max(0.01,zoom.full-1));
     fx+=(zoom.fx-fx)*t;fy+=(zoom.fy-fy)*t;s*=zoom.z;
   }
-  view.s=s;view.fx=fx;view.fy=fy;
+  view.s=s;view.fx=fx;view.fy=fy;view.area={x:ax,y:ay,w:aw,h:ah};
   // a fixed-angle orthographic camera: the focus point sits at (sx, sy) on screen, one world unit is s pixels across
   const sx=ax+aw/2,sy=ay+ah/2+0.55*CE*s;
   // a perspective camera at a fixed angle, far enough back that one square at the focus is about s pixels;
@@ -1477,10 +1479,19 @@ function updateView(dt){
 // Double-click (or double-tap) zooms in on that spot; doing it again zooms back out.
 // While zoomed in, dragging on empty ground moves the view.
 let zoom={z:1,tz:1,fx:0,fy:0,tfx:0,tfy:0,full:2};
+// The pan limit: each edge of the town (with a 0.8-square margin) can come to the free area between the top bar and
+// the dock, at any screen size, so a zoomed-in player can bring the last row out from under the dock.
 function clampFocus(){
-  const b=st.bounds,s2=view.s/Math.max(0.01,zoom.z)*zoom.tz,sw=W/(2*s2),sh=H/(2*s2*SE),turned=camTurn>.5,hw=turned?sh:sw,hh=turned?sw:sh;
-  const lo=(a,w)=>a+w,clamp=(v,a,b2)=>a>b2?(a+b2)/2:Math.max(a,Math.min(b2,v));
-  zoom.tfx=clamp(zoom.tfx,b.x0+hw-0.8,b.x1+1-hw+0.8);zoom.tfy=clamp(zoom.tfy,b.y0+hh-0.8,b.y1+1-hh+0.8);
+  const b=st.bounds,s2=view.s/Math.max(0.01,zoom.z)*zoom.tz,turned=camTurn>.5,L=layout(),A=view.area||{x:0,y:0,w:W,h:H};
+  // the focus point on screen at the zoomed scale (as in updateView), and the free area around it
+  const sx=A.x+A.w/2,sy=A.y+A.h/2+0.55*CE*s2,top=Math.max(0,L.barB+4),bot=Math.min(H,L.dockT-6);
+  // rows on the ground from the focus to a screen offset of d px: the far rows show smaller (the perspective)
+  const D=H/(2*s2*Math.tan(FOV*Math.PI/360)),rows=d=>d/(s2*SE-d*CE/D);
+  const up=rows(Math.max(0,sy-top)),down=-rows(-Math.max(0,bot-sy)),left=sx/s2,right=(W-sx)/s2;
+  const clamp=(v,a,b2)=>a>b2?(a+b2)/2:Math.max(a,Math.min(b2,v));
+  // turned 90°: up the screen is toward x0, and left on the screen is toward y1
+  if(turned){zoom.tfx=clamp(zoom.tfx,b.x0+up-0.8,b.x1+1-down+0.8);zoom.tfy=clamp(zoom.tfy,b.y0+right-0.8,b.y1+1-left+0.8)}
+  else{zoom.tfx=clamp(zoom.tfx,b.x0+left-0.8,b.x1+1-right+0.8);zoom.tfy=clamp(zoom.tfy,b.y0+up-0.8,b.y1+1-down+0.8)}
 }
 function toggleZoom(px,py){
   if(zoom.tz>1){zoom.tz=1;return}
@@ -1520,8 +1531,13 @@ cv.addEventListener('pointerdown',e=>{
   const i=ptr(e);if(i<0) return;
   if(st.paused) return;
   cv.setPointerCapture(e.pointerId);
-  if(st.mode==='plant'){if(buyPlant(i))setMode('draw');updateHud();return}
-  if(e.button===2||st.mode==='erase'){drag={erase:true,last:i};eraseCell(i);allocate();updateHud();return}
+  // Only the Cable tool lays cable. In every tool a tap on a plant opens its card (Upgrade and Sell).
+  const tapP=occ[i]&&occ[i].kind==='plant'?{p:occ[i],i}:null;
+  // Plant: a tap builds on the square (or opens the card of the plant there). A drag lays no cable and builds
+  // nothing: it moves the map when zoomed in, as a drag on empty ground does with Cable.
+  if(st.mode==='plant'&&e.button!==2){drag={look:true,x:e.clientX,y:e.clientY,tap:tapP,build:tapP?-1:i};return}
+  // Erase: a drag erases cable. A press on a plant that does not leave its square is a tap.
+  if(e.button===2||st.mode==='erase'){drag={erase:true,last:i,tap:e.button===2?null:tapP};eraseCell(i);allocate();updateHud();return}
   let c=null;
   if(occ[i]) c=occ[i].color; else if(wires[i].length) c=wires[i][wires[i].length-1];
   if(c===null){
@@ -1542,8 +1558,12 @@ cv.addEventListener('pointermove',e=>{
     zoom.tfx=drag.fx-u*co-v*si;zoom.tfy=drag.fy+u*si-v*co}
     clampFocus();zoom.fx=zoom.tfx;zoom.fy=zoom.tfy;return;
   }
+  if(drag&&drag.look){
+    if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<PDRAG_PX) return;
+    drag=zoom.tz>1?{pan:true,x:drag.x,y:drag.y,fx:zoom.tfx,fy:zoom.tfy}:null;return;
+  }
   if(!drag||i<0||st.paused) return;
-  if(drag.erase){eraseCell(i);allocate();updateHud();return}
+  if(drag.erase){if(drag.tap){if(i===drag.tap.i) return;drag.tap=null}eraseCell(i);allocate();updateHud();return}
   if(drag.tap){if(i===drag.tap.i) return;drag.tap=null}
   let x=cx(drag.last),y=cy(drag.last);const tx=cx(i),ty=cy(i);let changed=false;
   while(x!==tx||y!==ty){
@@ -1561,19 +1581,22 @@ cv.addEventListener('pointermove',e=>{
   updateHud();
 });
 const endDrag=()=>{
-  // a tap on a plant (no cable drawn) opens its card
-  if(drag&&drag.tap) openPlantCard(drag.tap.p);
-  drag=null};
+  // a tap on a plant (no cable drawn, nothing erased) opens its card; a tap with the Plant tool builds there
+  const d=drag;drag=null;
+  if(d&&d.tap) openPlantCard(d.tap.p);
+  else if(d&&d.look&&d.build>=0&&st.mode==='plant'&&!st.paused&&!st.over){if(buyPlant(d.build))setMode('draw');updateHud()}};
 cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',endDrag);
 cv.addEventListener('pointerleave',()=>{hover=-1});
 
 function setMode(m){
   st.mode=m;
-  // drawing cable is the default: Erase is a toggle on top of it, and Plant returns to cable after one plant
-  for(const [id,k] of [['tErase','erase'],['tPlant','plant']]) $(id).setAttribute('aria-pressed',m===k);
+  // Cable ('draw') is the default and has its own tool. Erase is a toggle on top of it, and Plant returns to
+  // Cable after one plant. A tap on Cable goes back to it from any tool.
+  for(const [id,k] of [['tCable','draw'],['tErase','erase'],['tPlant','plant']]) $(id).setAttribute('aria-pressed',m===k);
 }
+$('tCable').onclick=()=>{setMode('draw');updateHud()};
 $('tErase').onclick=()=>{setMode(st.mode==='erase'?'draw':'erase');
-  if(st.mode==='erase') learnNow('erase','Drag over cable to erase it. The refund is cash, not profit: stars do not count it.')};
+  if(st.mode==='erase') learnNow('erase','Drag over cable to erase it. Tap Cable to lay cable again. The refund is cash, not profit.')};
 $('tPlant').onclick=()=>{
   // a mouse drag from the tool can end with a click too: the drag already did the work
   if(performance.now()-plantDraggedAt<500) return;
@@ -1645,6 +1668,7 @@ document.addEventListener('keydown',e=>{
   }
   if(e.code==='Space'){e.preventDefault();togglePause()}
   else if(e.key==='e'||e.key==='E') $('tErase').click();
+  else if(e.key==='c'||e.key==='C') $('tCable').click();
   // U upgrades the plant under the mouse
   else if((e.key==='u'||e.key==='U')&&hover>=0&&occ[hover]&&occ[hover].kind==='plant'&&!st.paused&&!st.over){buyUpgrade(occ[hover]);updateHud()}
   else if(e.key==='p'||e.key==='P') $('tPlant').click();
@@ -1802,8 +1826,8 @@ function deadEnd(){
 const shortOf=()=>{for(let c=0;c<st.colors;c++) if(demOf(c)>capOf(c)&&plants.some(p=>p.color===c)) return c;return -1};
 // in the order of need: when() gives what to point at ({map: a building or a square, tool: an element id}), or false
 const LESSONS=[
-  {id:'cable',when:()=>st.t>=1&&plants.length&&!houses.some(h=>h.share>0)&&{map:plants[0]},done:()=>houses.some(h=>h.share>0),
-   text:()=>'These homes have no power. Drag from the plant to a home to lay a cable.'},
+  {id:'cable',when:()=>st.t>=1&&plants.length&&!houses.some(h=>h.share>0)&&{map:plants[0],tool:'tCable'},done:()=>houses.some(h=>h.share>0),
+   text:()=>'These homes have no power. With the Cable tool on, drag from the plant to a home.'},
   {id:'lit',when:()=>{const h=houses.find(h=>h.powered);return !!h&&{map:h}},done:()=>!!cardPlant,
    text:()=>`A lit home pays $${Math.round(ECON.pay*WEEK)} a week. Tap a plant to see what it earns and costs.`},
   {id:'dark',when:()=>{const h=houses.find(h=>!h.powered&&!(h.share>0)&&!h.locked&&h.b>=BEACON.half);return !!h&&{map:h}},
